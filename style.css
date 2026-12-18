@@ -1,0 +1,230 @@
+:root {
+  --primary: #87CEEB;
+  --primary-dark: #5FB8D9;
+  --primary-light: #E8F6FB;
+  --bg-gradient-start: #C8E6F5;
+  --bg-gradient-end: #FFF4E0;
+  --card-bg: #FFFFFF;
+  --text: #1A2B3C;
+  --text-muted: #6B7B8D;
+  --border: #B8D8E8;
+  --radius: 24px;
+  --radius-sm: 12px;
+  --shadow: 0 8px 32px rgba(135, 206, 235, 0.25);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: linear-gradient(180deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+  min-height: 100vh;
+  color: var(--text);
+  padding-bottom: 80px;
+}
+
+.header {
+  background: linear-gradient(90deg, #87CEEB 0%, #B8D8E8 50%, #FFF4E0 100%);
+  padding: 18px 24px;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+h1 { font-size: 28px; font-weight: 700; margin: 16px 0 20px; }
+h2 { font-size: 22px; font-weight: 700; margin: 0 0 16px; }
+h3 { font-size: 18px; font-weight: 700; margin: 14px 0 10px; }
+h4 { font-size: 16px; font-weight: 700; margin: 12px 0 8px; color: var(--primary-dark); }
+p { margin: 8px 0; color: var(--text-muted); }
+small { color: var(--text-muted); font-size: 13px; }
+
+.progress-bar {
+  width: 60px; height: 4px; background: #D0E4EE;
+  border-radius: 2px; margin: 0 0 20px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: var(--primary-dark);
+  border-radius: 2px; transition: width 0.3s ease;
+}
+
+.anketa-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+
+label {
+  display: block; font-weight: 600; font-size: 15px;
+  color: var(--text); margin: 14px 0 8px;
+}
+
+input[type="text"], input[type="email"], input[type="password"],
+input[type="tel"], input[type="number"], input[type="time"],
+select, textarea {
+  width: 100%; padding: 14px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px; font-family: inherit;
+  background: var(--primary-light);
+  color: var(--text);
+  transition: border-color 0.2s, background 0.2s;
+}
+
+input::placeholder, textarea::placeholder { color: var(--text-muted); }
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--primary-dark); background: #fff;
+}
+textarea { resize: vertical; min-height: 80px; }
+
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.radio-group, .checkbox-group {
+  display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0;
+}
+.radio-group label, .checkbox-group label {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 400; font-size: 15px; cursor: pointer; margin: 0;
+}
+.radio-group input[type="radio"],
+.checkbox-group input[type="checkbox"] {
+  width: 18px; height: 18px; accent-color: var(--primary-dark); cursor: pointer;
+}
+
+.subjects-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 12px 0;
+}
+.subjects-grid label {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 400; font-size: 15px; margin: 0; cursor: pointer;
+}
+
+/* ===== МИНИМАЛИСТИЧНЫЕ КНОПКИ ===== */
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  margin: 6px 4px 6px 0;
+  border: none;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  text-align: center;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.btn:hover { background: var(--primary-dark); }
+.btn:active { transform: scale(0.97); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--primary-dark);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--primary-light); }
+
+.btn-danger { background: #E57373; }
+.btn-danger:hover { background: #C62828; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+.search-input {
+  width: 100%; padding: 12px 14px; margin: 12px 0;
+  border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 14px; background: var(--primary-light);
+}
+
+/* ===== НАВИГАЦИЯ ===== */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #fff; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-around;
+  padding: 6px 4px; z-index: 999;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+}
+
+.nav-btn {
+  flex: 1; margin: 0 2px; padding: 8px 4px;
+  background: transparent; color: var(--text-muted);
+  border-radius: 6px; font-size: 12px;
+  text-decoration: none; text-align: center;
+  transition: background 0.2s;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+  font-weight: 500;
+}
+.nav-btn:hover { background: var(--primary-light); color: var(--primary-dark); }
+.nav-btn.active { background: var(--primary); color: #fff; }
+
+.user-card {
+  background: var(--card-bg); border-radius: var(--radius);
+  padding: 18px; margin: 12px 0; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(135, 206, 235, 0.15);
+  transition: transform 0.2s, box-shadow 0.2s;
+  text-decoration: none; color: inherit; display: block;
+}
+.user-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(135, 206, 235, 0.3);
+}
+
+.msg-error { color: #E57373; font-weight: 500; font-size: 13px; margin: 8px 0; }
+.msg-ok { color: #4CAF50; font-weight: 500; font-size: 13px; margin: 8px 0; }
+
+.hint-box {
+  background: var(--primary-light);
+  border-left: 3px solid var(--primary-dark);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  margin: 12px 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .container { padding: 16px 12px; }
+  .anketa-card { padding: 22px 18px; }
+  .row-2 { grid-template-columns: 1fr; }
+  .subjects-grid { grid-template-columns: 1fr; }
+  .btn { font-size: 12px; padding: 7px 12px; }
+  .nav-btn { font-size: 11px; }
+}
+/* ===== ЭКРАН ЧАТОВ ===== */
+.chat-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin: 10px 0;
+  box-shadow: 0 4px 16px rgba(135, 206, 235, 0.15);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.chat-info { flex: 1; min-width: 0; }
+.chat-info b { font-size: 15px; display: block; margin-bottom: 4px; }
+.chat-info small { color: var(--text-muted); font-size: 12px; }
+.chat-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.chat-actions .btn { margin: 0; padding: 7px 12px; font-size: 12px; }
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.empty-state b { display: block; font-size: 16px; margin-bottom: 8px; color: var(--text); }

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>СберТандем</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="header">СберТандем</div>
+
+<div class="container">
+
+  <!-- ВХОД -->
+  <div id="loginScreen">
+    <h1>Вход</h1>
+    <div class="anketa-card">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com">
+      <label>Пароль</label>
+      <input type="password" id="loginPassword" placeholder="••••••••">
+      <div id="loginMsg" class="msg-error"></div>
+      <button class="btn" onclick="doLogin()">Войти</button>
+      <button class="btn btn-secondary" onclick="showScreen('register')">Регистрация</button>
+    </div>
+  </div>
+
+  <!-- РЕГИСТРАЦИЯ -->
+  <div id="registerScreen" style="display:none">
+    <h1>Регистрация</h1>
+    <div class="anketa-card">
+      <label>Логин</label>
+      <input type="text" id="regLogin" placeholder="ivan123">
+      <label>Email</label>
+      <input type="email" id="regEmail" placeholder="you@example.com">
+      <label>Пароль</label>
+      <input type="password" id="regPassword" placeholder="минимум 6 символов">
+      <label><input type="checkbox" id="regPrivacy"> Согласен с политикой конфиденциальности</label>
+      <div id="regMsg" class="msg-error"></div>
+      <button class="btn" onclick="doRegister()">Создать аккаунт</button>
+      <button class="btn btn-secondary" onclick="showScreen('login')">Войти</button>
+    </div>
+  </div>
+
+  <!-- АНКЕТА: ШАГ 1 -->
+  <div id="anketaStep1" style="display:none">
+    <h1>Анкета</h1>
+    <div class="progress-bar"><div class="progress-fill" style="width:25%"></div></div>
+    <div class="anketa-card">
+      <div class="row-2">
+        <div><label>Имя</label><input type="text" id="pfName" placeholder="Введите имя"></div>
+        <div><label>Фамилия</label><input type="text" id="pfSurname" placeholder="Введите фамилию"></div>
+      </div>
+      <div class="row-2">
+        <div><label>Возраст</label><input type="number" id="pfAge" min="1" max="120" placeholder="Укажите возраст"></div>
+        <div><label>Район Якутии</label><select id="pfDistrict"><option value="">Укажите район</option></select></div>
+      </div>
+      <label>Телефон</label><input type="tel" id="pfPhone" placeholder="Введите номер телефона">
+      <label>О себе</label><textarea id="pfAbout" rows="3" placeholder="Расскажите немного о себе"></textarea>
+      <label>Пол</label>
+      <div class="radio-group">
+        <label><input type="radio" name="pfGender" value="Мужской"> Мужской</label>
+        <label><input type="radio" name="pfGender" value="Женский"> Женский</label>
+      </div>
+      <button class="btn" onclick="nextAnketaStep(2)">Далее</button>
+    </div>
+  </div>
+
+  <!-- АНКЕТА: ШАГ 2 -->
+  <div id="anketaStep2" style="display:none">
+    <h1>Анкета</h1>
+    <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+    <div class="anketa-card">
+      <label>Школа обучения</label><input type="text" id="pfSchool" placeholder="Укажите название или номер школы">
+      <label>Язык объяснения</label>
+      <div class="radio-group">
+        <label><input type="radio" name="pfLanguage" value="саха"> саха</label>
+        <label><input type="radio" name="pfLanguage" value="русский"> русский</label>
+        <label><input type="radio" name="pfLanguage" value="оба"> оба</label>
+      </div>
+      <label>Формат обучения</label>
+      <div class="radio-group">
+        <label><input type="radio" name="pfFormat" value="Очно"> Очно</label>
+        <label><input type="radio" name="pfFormat" value="Заочно"> Заочно</label>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="nextAnketaStep(1)">Назад</button>
+        <button class="btn" onclick="nextAnketaStep(3)">Далее</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- АНКЕТА: ШАГ 3 -->
+  <div id="anketaStep3" style="display:none">
+    <h1>Анкета</h1>
+    <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
+    <div class="anketa-card">
+      <h3>Могу учить</h3><p>Выберите до 3 предметов</p>
+      <div class="subjects-grid" id="canTeachCheckboxes"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="nextAnketaStep(2)">Назад</button>
+        <button class="btn" onclick="nextAnketaStep(4)">Далее</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- АНКЕТА: ШАГ 4 -->
+  <div id="anketaStep4" style="display:none">
+    <h1>Анкета</h1>
+    <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="anketa-card">
+      <h3>Хочу научиться</h3>
+      <div class="subjects-grid" id="wantLearnCheckboxes"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="nextAnketaStep(3)">Назад</button>
+        <button class="btn" onclick="finishAnketa()">Завершить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ГЛАВНАЯ -->
+  <div id="mainScreen" style="display:none">
+    <h1>Главная</h1>
+    <p>Привет, <b id="currentUserGreeting">...</b>! В базе: <b id="usersCount">0</b> пользователей</p>
+    <div id="profileHint" class="hint-box" style="display:none">
+      Заполните анкету, чтобы другие пользователи могли узнать о вас. Перейдите во вкладку <b>Анкета</b> внизу экрана.
+    </div>
+    <input type="text" id="searchInput" placeholder="Поиск..." oninput="renderUsersList()" class="search-input">
+    <div id="mainUsersContainer"></div>
+  </div>
+
+  <!-- ПРОСМОТР ПРОФИЛЯ -->
+  <div id="viewProfileScreen" style="display:none">
+    <h1>Профиль</h1>
+    <button class="btn btn-secondary" onclick="showScreen('main')">На главную</button>
+    <div id="viewProfileData" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- ЧАТЫ -->
+  <div id="chatsScreen" style="display:none">
+    <h1>Чаты</h1>
+    <div id="chatsContainer"></div>
+  </div>
+
+  <!-- НАСТРОЙКИ -->
+  <div id="settingsScreen" style="display:none">
+    <h1>Настройки</h1>
+    <div class="anketa-card">
+      <button class="btn" onclick="document.getElementById('importStudents').click()">Загрузить файл</button>
+      <input type="file" id="importStudents" accept=".json" style="display:none" onchange="importStudentsBase(event)">
+      <button class="btn btn-secondary" onclick="exportDB()">Сохранить</button>
+      <button class="btn btn-danger" onclick="clearDB()">Очистить базу</button>
+      <hr style="margin:16px 0;border:none;border-top:1px solid var(--border);">
+      <button class="btn btn-danger" onclick="logout()">Выйти из аккаунта</button>
+    </div>
+  </div>
+
+</div>
+
+<nav class="bottom-nav" id="bottomNav" style="display:none">
+  <button onclick="showScreen('main')" id="navMain" class="nav-btn">Главная</button>
+  <button onclick="showScreen('anketa')" id="navAnketa" class="nav-btn">Анкета</button>
+  <button onclick="showScreen('chats')" id="navChats" class="nav-btn">Чаты</button>
+  <button onclick="showScreen('settings')" id="navSettings" class="nav-btn">Настройки</button>
+</nav>
+
+<script>
+const DB_KEY = "users_db";
+const SESSION_KEY = "current_user_email";
+
+function loadDB() { try { return JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch(e) { return []; } }
+function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+async function sha256(text) {
+  const buf = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+const SUBJECTS = ["Математика","Информатика","Физика","Русский язык","Английский язык","Химия","Биология","История","Обществознание","Литература","География","Дизайн"];
+const DISTRICTS = ["г. Якутск","Абыйский улус","Алданский район","Аллаиховский улус","Амгинский улус","Анабарский улус","Булунский улус","Верхневилюйский улус","Верхнеколымский улус","Вилюйский улус","Горный улус","Жиганский улус","Кобяйский улус","Ленский район","Мегино-Кангаласский улус","Мирнинский район","Момский улус","Намский улус","Нерюнгринский район","Нюрбинский район","Олёкминский район","Оленёкский улус","Оймяконский улус","Сунтарский улус","Таттинский улус","Томпонский улус","Усть-Алданский улус","Усть-Майский улус","Усть-Янский улус","Хангаласский улус","Чурапчинский улус","Эвено-Бытантайский улус"];
+
+function showScreen(name) {
+  const allScreens = [
+    'loginScreen', 'registerScreen',
+    'anketaStep1', 'anketaStep2', 'anketaStep3', 'anketaStep4',
+    'mainScreen', 'viewProfileScreen', 'chatsScreen', 'settingsScreen'
+  ];
+  allScreens.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  if (name === 'anketa') {
+    if (!getCurrentUser()) { showScreen('login'); return; }
+    document.getElementById('anketaStep1').style.display = 'block';
+    openAnketa();
+  } else {
+    const el = document.getElementById(name + 'Screen');
+    if (el) el.style.display = 'block';
+  }
+
+  const nav = document.getElementById('bottomNav');
+  nav.style.display = getCurrentUser() ? 'flex' : 'none';
+
+  ['navMain','navAnketa','navChats','navSettings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+  if (name === 'main') document.getElementById('navMain').classList.add('active');
+  if (name === 'anketa') document.getElementById('navAnketa').classList.add('active');
+  if (name === 'chats') { document.getElementById('navChats').classList.add('active'); renderChats(); }
+  if (name === 'settings') document.getElementById('navSettings').classList.add('active');
+
+  if (name === 'main') {
+    const user = getCurrentUser();
+    if (user) {
+      document.getElementById('currentUserGreeting').textContent = user.login;
+      document.getElementById('usersCount').textContent = loadDB().length;
+      const hasProfile = user.profile && Object.values(user.profile).some(v => v && (Array.isArray(v) ? v.length > 0 : true));
+      document.getElementById('profileHint').style.display = hasProfile ? 'none' : 'block';
+      renderUsersList();
+    } else showScreen('login');
+  }
+}
+
+function nextAnketaStep(step) {
+  if (step === 2) {
+    const name = document.getElementById('pfName').value.trim();
+    if (!name) { alert('Введите имя'); return; }
+  }
+  if (step === 4) {
+    const selected = getCheckedValues('canTeachCheckboxes');
+    if (selected.length === 0) { alert('Выберите хотя бы один предмет'); return; }
+    if (selected.length > 3) { alert('Можно выбрать не более 3 предметов'); return; }
+  }
+  ['anketaStep1','anketaStep2','anketaStep3','anketaStep4'].forEach(s => {
+    document.getElementById(s).style.display = 'none';
+  });
+  document.getElementById('anketaStep' + step).style.display = 'block';
+}
+
+function openAnketa() {
+  const user = getCurrentUser();
+  if (!user) { showScreen('login'); return; }
+  const p = user.profile || {};
+  document.getElementById('pfName').value = p.name || '';
+  document.getElementById('pfSurname').value = p.surname || '';
+  document.getElementById('pfAge').value = p.age || '';
+  document.getElementById('pfDistrict').value = p.district || '';
+  document.getElementById('pfPhone').value = p.phone || '';
+  document.getElementById('pfAbout').value = p.about || '';
+  document.getElementById('pfSchool').value = p.school || '';
+  if (p.gender) { const r = document.querySelector(`input[name="pfGender"][value="${p.gender}"]`); if (r) r.checked = true; }
+  if (p.language) { const r = document.querySelector(`input[name="pfLanguage"][value="${p.language}"]`); if (r) r.checked = true; }
+  if (p.format) { const r = document.querySelector(`input[name="pfFormat"][value="${p.format}"]`); if (r) r.checked = true; }
+  generateCheckboxes('canTeachCheckboxes', 'canTeach', 3, p.canTeach || []);
+  generateCheckboxes('wantLearnCheckboxes', 'wantLearn', 2, p.wantLearn || []);
+}
+
+function finishAnketa() {
+  const selected = getCheckedValues('wantLearnCheckboxes');
+  if (selected.length > 2) { alert('Можно выбрать не более 2 предметов'); return; }
+  saveAnketa();
+  showScreen('main');
+}
+
+async function saveAnketa() {
+  const user = getCurrentUser();
+  if (!user) return;
+  const profile = {
+    name: document.getElementById('pfName').value.trim(),
+    surname: document.getElementById('pfSurname').value.trim(),
+    age: document.getElementById('pfAge').value.trim(),
+    district: document.getElementById('pfDistrict').value,
+    phone: document.getElementById('pfPhone').value.trim(),
+    about: document.getElementById('pfAbout').value.trim(),
+    gender: getRadioValue('pfGender'),
+    school: document.getElementById('pfSchool').value.trim(),
+    language: getRadioValue('pfLanguage'),
+    format: getRadioValue('pfFormat'),
+    canTeach: getCheckedValues('canTeachCheckboxes'),
+    wantLearn: getCheckedValues('wantLearnCheckboxes'),
+  };
+  const db = loadDB();
+  const idx = db.findIndex(u => u.email === user.email);
+  if (idx === -1) return;
+  db[idx].profile = profile;
+  saveDB(db);
+  alert('Анкета сохранена!');
+}
+
+// ===== ЧАТЫ =====
+function getChatList() {
+  const user = getCurrentUser();
+  if (!user) return [];
+  return Array.isArray(user.chatList) ? user.chatList : [];
+}
+
+function isInChats(email) {
+  return getChatList().includes(email);
+}
+
+function toggleChat(email) {
+  const db = loadDB();
+  const idx = db.findIndex(u => u.email === getCurrentUser().email);
+  if (idx === -1) return;
+  if (!Array.isArray(db[idx].chatList)) db[idx].chatList = [];
+  
+  const pos = db[idx].chatList.indexOf(email);
+  if (pos === -1) {
+    db[idx].chatList.push(email);
+    saveDB(db);
+    alert('Пользователь добавлен в чаты');
+  } else {
+    db[idx].chatList.splice(pos, 1);
+    saveDB(db);
+    alert('Пользователь удалён из чатов');
+  }
+  
+  // Обновляем текущий экран
+  const viewScreen = document.getElementById('viewProfileScreen');
+  if (viewScreen.style.display !== 'none') {
+    viewUserProfile(email);
+  }
+  const chatsScreen = document.getElementById('chatsScreen');
+  if (chatsScreen.style.display !== 'none') {
+    renderChats();
+  }
+}
+
+function renderChats() {
+  const container = document.getElementById('chatsContainer');
+  const chatEmails = getChatList();
+  const db = loadDB();
+  
+  if (chatEmails.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <b>Список чатов пуст</b>
+        Перейдите на главную, выберите пользователя и нажмите "В чаты", чтобы добавить его сюда.
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = '';
+  chatEmails.forEach(email => {
+    const user = db.find(u => u.email === email);
+    if (!user) return;
+    const p = user.profile || {};
+    const name = p.name || user.login;
+    
+    const card = document.createElement('div');
+    card.className = 'chat-card';
+    
+    const info = document.createElement('div');
+    info.className = 'chat-info';
+    info.style.cursor = 'pointer';
+    info.onclick = () => viewUserProfile(email);
+    info.innerHTML = `<b>${escapeHtml(name)}</b><small>${escapeHtml(p.school || p.district || '')}</small>`;
+    
+    const actions = document.createElement('div');
+    actions.className = 'chat-actions';
+    
+    const chatBtn = document.createElement('button');
+    chatBtn.className = 'btn';
+    chatBtn.textContent = 'Написать';
+    chatBtn.onclick = () => alert('Функция переписки в разработке');
+    
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'btn btn-secondary';
+    removeBtn.textContent = 'Удалить';
+    removeBtn.onclick = () => {
+      if (confirm('Удалить из чатов?')) toggleChat(email);
+    };
+    
+    actions.appendChild(chatBtn);
+    actions.appendChild(removeBtn);
+    card.appendChild(info);
+    card.appendChild(actions);
+    container.appendChild(card);
+  });
+}
+
+function setMsg(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+function escapeHtml(s) { if (!s) return ""; return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function fillDistrictsSelect() {
+  const select = document.getElementById("pfDistrict");
+  DISTRICTS.forEach(d => { const o = document.createElement("option"); o.value = d; o.textContent = d; select.appendChild(o); });
+}
+
+function generateCheckboxes(containerId, prefix, maxSelect, selected = []) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = "";
+  SUBJECTS.forEach((subject, idx) => {
+    const checked = selected.includes(subject) ? "checked" : "";
+    const label = document.createElement("label");
+    label.innerHTML = `<input type="checkbox" id="${prefix}_${idx}" value="${subject}" ${checked} onchange="limitCheckboxes('${containerId}', ${maxSelect})"> ${subject}`;
+    container.appendChild(label);
+  });
+}
+
+function limitCheckboxes(containerId, maxSelect) {
+  const checkboxes = document.querySelectorAll(`#${containerId} input[type="checkbox"]`);
+  const checked = Array.from(checkboxes).filter(cb => cb.checked);
+  if (checked.length > maxSelect) {
+    event.target.checked = false;
+    alert(`Можно выбрать не более ${maxSelect} предметов`);
+  }
+}
+
+function getCheckedValues(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)).map(cb => cb.value);
+}
+function getRadioValue(name) { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : ""; }
+
+async function doRegister() {
+  const login = document.getElementById("regLogin").value.trim();
+  const email = document.getElementById("regEmail").value.trim().toLowerCase();
+  const password = document.getElementById("regPassword").value;
+  const privacy = document.getElementById("regPrivacy").checked;
+  if (!login || !email || !password) return setMsg("regMsg", "Заполните все поля");
+  if (password.length < 6) return setMsg("regMsg", "Пароль минимум 6 символов");
+  if (!privacy) return setMsg("regMsg", "Примите политику");
+  const db = loadDB();
+  if (db.some(u => u.login === login)) return setMsg("regMsg", "Логин занят");
+  if (db.some(u => u.email === email)) return setMsg("regMsg", "Email занят");
+  const hash = await sha256(password);
+  db.push({ id: Date.now(), login, email, password_hash: hash, privacy_accepted: true, created_at: new Date().toISOString(), profile: {}, isStudent: false, messages: [], chatList: [] });
+  saveDB(db);
+  setMsg("regMsg", "Успешно! Теперь войдите");
+  setTimeout(() => showScreen("login"), 1000);
+}
+
+async function doLogin() {
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
+  if (!email || !password) return setMsg("loginMsg", "Заполните все поля");
+  const hash = await sha256(password);
+  const user = loadDB().find(u => u.email === email && u.password_hash === hash);
+  if (!user) return setMsg("loginMsg", "Неверный email или пароль");
+  localStorage.setItem(SESSION_KEY, email);
+  showScreen("main");
+}
+
+function logout() { localStorage.removeItem(SESSION_KEY); showScreen("login"); }
+function getCurrentUser() { const email = localStorage.getItem(SESSION_KEY); if (!email) return null; return loadDB().find(u => u.email === email) || null; }
+
+function cleanKeys(obj) {
+  if (Array.isArray(obj)) return obj.map(cleanKeys);
+  if (obj && typeof obj === "object") {
+    const cleaned = {};
+    for (const key in obj) { const value = obj[key]; cleaned[key.trim()] = (typeof value === "string") ? value.trim() : cleanKeys(value); }
+    return cleaned;
+  }
+  return obj;
+}
+
+function importStudentsBase(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const raw = JSON.parse(e.target.result);
+      if (!Array.isArray(raw)) throw new Error("Не массив");
+      const data = raw.map(cleanKeys);
+      const db = loadDB(); let added = 0;
+      data.forEach(student => {
+        if (!student.name) return;
+        const cleanName = student.name.replace(/\s+/g, '').toLowerCase();
+        const email = `${cleanName}@sbertandem.yakutia`;
+        if (db.some(u => u.email === email)) return;
+        const canTeach = (student.can_help || []).map(h => h.subject);
+        const wantLearn = (student.need_help || []).map(h => h.subject);
+        db.push({
+          id: student.id || Date.now() + Math.random(), login: student.name, email,
+          password_hash: "student_base_import", privacy_accepted: true,
+          created_at: new Date().toISOString(), isStudent: true, messages: [], chatList: [],
+          profile: { name: student.name, grade: student.grade, school: student.school,
+            canTeach, wantLearn, format: student.format, availableDays: student.available_days, rating: student.rating }
+        });
+        added++;
+      });
+      saveDB(db);
+      alert(`Импортировано: ${added}`);
+      showScreen("main");
+    } catch (err) { alert("Ошибка: " + err.message); }
+  };
+  reader.readAsText(file); event.target.value = "";
+}
+
+function renderUsersList() {
+  const container = document.getElementById("mainUsersContainer");
+  const db = loadDB(); const cur = getCurrentUser();
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  if (!cur) { container.innerHTML = "<p>Сессия не активна.</p>"; return; }
+  let list = db.filter(u => u.email !== cur.email);
+  if (q) list = list.filter(u => { const p = u.profile || {}; return [u.login, p.name, p.school, ...(p.canTeach||[]), ...(p.wantLearn||[])].join(' ').toLowerCase().includes(q); });
+  if (!list.length) { container.innerHTML = "<p>Никого не найдено.</p>"; return; }
+  container.innerHTML = "";
+  list.forEach(user => {
+    const card = document.createElement("div"); card.className = "user-card"; card.onclick = () => viewUserProfile(user.email);
+    const p = user.profile || {}; const name = p.name || user.login;
+    let c = `<b>${escapeHtml(name)}</b>`;
+    if (user.isStudent) {
+      c += `<br>Рейтинг: ${p.rating || '—'}/5.0`;
+      if (p.grade) c += `<br>${p.grade} класс`;
+      if (p.school) c += `<br>${escapeHtml(p.school)}`;
+      if (p.canTeach && p.canTeach.length) c += `<br><br><b>Могу:</b> ${p.canTeach.join(', ')}`;
+      if (p.wantLearn && p.wantLearn.length) c += `<br><b>Нужно:</b> ${p.wantLearn.join(', ')}`;
+    } else {
+      c += `<br>${escapeHtml(p.district || '—')}`;
+      if (p.canTeach) c += `<br>${p.canTeach.join(', ')}`;
+    }
+    c += `<br><small>Нажмите для просмотра</small>`;
+    card.innerHTML = c; container.appendChild(card);
+  });
+}
+
+function viewUserProfile(email) {
+  const user = loadDB().find(u => u.email === email); if (!user) return;
+  const p = user.profile || {};
+  showScreen("viewProfile");
+  let html = `<h3>${escapeHtml(p.name || user.login)}</h3>`;
+  if (user.isStudent) {
+    if (p.rating) html += `<p>Рейтинг: ${p.rating}/5.0</p>`;
+    if (p.grade) html += `<p>Класс: ${p.grade}</p>`;
+    if (p.school) html += `<p>Школа: ${escapeHtml(p.school)}</p>`;
+    if (p.format) html += `<p>Формат: ${escapeHtml(p.format)}</p>`;
+    if (p.canTeach && p.canTeach.length) html += `<h4>Могу помочь:</h4><p>${p.canTeach.join(', ')}</p>`;
+    if (p.wantLearn && p.wantLearn.length) html += `<h4>Нужна помощь:</h4><p>${p.wantLearn.join(', ')}</p>`;
+  } else {
+    const rows = [["Имя", p.name], ["Фамилия", p.surname], ["Возраст", p.age], ["Район", p.district], ["Телефон", p.phone], ["О себе", p.about], ["Пол", p.gender], ["Школа", p.school], ["Язык", p.language], ["Формат", p.format]];
+    rows.filter(([,v]) => v).forEach(([k,v]) => { html += `<p><b>${k}:</b> ${escapeHtml(String(v))}</p>`; });
+  }
+  
+  // Кнопка добавления/удаления из чатов
+  const inChats = isInChats(email);
+  html += `<div class="btn-row">`;
+  html += `<button class="btn ${inChats ? 'btn-secondary' : ''}" onclick="toggleChat('${email}')">${inChats ? 'Убрать из чатов' : 'В чаты'}</button>`;
+  html += `</div>`;
+  
+  document.getElementById("viewProfileData").innerHTML = html;
+}
+
+function exportDB() { const db = loadDB(); const b = new Blob([JSON.stringify(db, null, 2)], {type: "application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "users.json"; a.click(); alert(`Сохранено: ${db.length}`); }
+function clearDB() { if (confirm("Удалить все данные?")) { localStorage.removeItem(DB_KEY); localStorage.removeItem(SESSION_KEY); showScreen("login"); } }
+
+window.addEventListener("DOMContentLoaded", () => {
+  fillDistrictsSelect();
+  const se = localStorage.getItem(SESSION_KEY);
+  if (se && loadDB().find(u => u.email === se)) { showScreen("main"); return; }
+  showScreen("login");
+});
+</script>
+</body>
+</html>
