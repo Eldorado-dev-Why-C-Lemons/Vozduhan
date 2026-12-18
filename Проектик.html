@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>СберТандем</title>
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 </head>
 <body>
 
@@ -12,8 +13,60 @@
 
 <div class="container">
 
+  <!-- ПАМЯТКА БЕЗОПАСНОСТИ -->
+  <div id="safetyScreen" style="display:none">
+    <h1>📋 Памятка безопасности</h1>
+    <div class="anketa-card" style="max-height:70vh; overflow-y:auto;">
+      <p><b>Добро пожаловать в безопасное образовательное пространство!</b></p>
+      <p>Доступ сюда есть только у подтвержденных учеников и учителей через АИС «Сетевой Город. Образование», но чтобы каждая встреча проходила комфортно и с пользой, соблюдай эти 7 простых правил.</p>
+      
+      <h3>1. Выбирай проверенные места для очных встреч</h3>
+      <ul>
+        <li>Только публичные и образовательные пространства: школьная библиотека, свободный кабинет с разрешения учителя, коворкинг, кванториум, «Точка кипения» или молодежный центр.</li>
+        <li>Никаких закрытых и частных мест: не назначай и не соглашайся на встречи в квартирах, подъездах, пустых дворах или безлюдных местах.</li>
+      </ul>
+
+      <h3>2. Следи за временем суток</h3>
+      <ul>
+        <li>Рекомендуемое время: с 09:00 до 19:00 (в будни — на больших переменах или сразу после уроков, в выходные — в дневное время).</li>
+        <li>Не назначай очные занятия поздно вечером (особенно в зимнее время и в морозы). Если нужно разобрать тему после 19:00 — переводи встречу в онлайн.</li>
+      </ul>
+
+      <h3>3. Предупреди родителей или учителя</h3>
+      <ul>
+        <li>Перед любой очной встречей обязательно сообщи родителям (законным представителям) или классному руководителю: с кем, где и во сколько ты занимаешься, и во сколько планируешь вернуться домой.</li>
+      </ul>
+
+      <h3>4. Используй безопасные площадки для онлайна</h3>
+      <ul>
+        <li>Для дистанционных разборов (особенно с ребятами из других школ и улусов) используй рекомендованные российские сервисы с защищенной связью: Сферум, VK Звонки, Яндекс Телемост или мессенджер MAX.</li>
+        <li>Не переходи по подозрительным внешним ссылкам и не скачивай неизвестные файлы.</li>
+      </ul>
+
+      <h3>5. Договорись о плане заранее</h3>
+      <ul>
+        <li>Перед созвоном или встречей скинь напарнику конкретную тему и 2–3 задачи, которые нужно разобрать (например: «Задание №14 ОГЭ по информатике»).</li>
+        <li>Оптимальная длительность одного разбора — 30–45 минут: так вы не устанете и успеете разобрать главное.</li>
+      </ul>
+
+      <h3>6. Будь дружелюбным и уважай чужой темп</h3>
+      <ul>
+        <li>Здесь все учатся: никто не обязан знать всё. Не высмеивай ошибки напарника, объясняй спокойно и терпеливо.</li>
+        <li>Если тебе комфортнее разбирать сложные термины на родном языке — заранее договоритесь об общении на саха тыла или русском.</li>
+      </ul>
+
+      <h3>7. Только учеба и нейтральные темы</h3>
+      <ul>
+        <li>Платформа создана для подготовки к урокам, ОГЭ, ЕГЭ и олимпиадам. Общайтесь на учебные и нейтральные темы.</li>
+        <li>Запрещены: токсичность, буллинг, обсуждение политики, религии, личных финансов, а также передача своего аккаунта «Сетевого Города» другим людям.</li>
+        <li>Если собеседник нарушает правила или ведет себя некорректно — сразу нажми кнопку «Пожаловаться» в карточке пары, и школьный куратор/модератор заблокирует нарушителя.</li>
+      </ul>
+    </div>
+    <button class="btn" onclick="acceptSafetyRules()">Я ознакомился и согласен</button>
+  </div>
+
   <!-- ВХОД -->
-  <div id="loginScreen">
+  <div id="loginScreen" style="display:none">
     <h1>Вход</h1>
     <div class="anketa-card">
       <label>Email</label>
@@ -126,7 +179,24 @@
     <div id="profileHint" class="hint-box" style="display:none">
       Заполните анкету, чтобы другие пользователи могли узнать о вас. Перейдите во вкладку <b>Анкета</b> внизу экрана.
     </div>
-    <input type="text" id="searchInput" placeholder="Поиск..." oninput="renderUsersList()" class="search-input">
+    <div class="filters-panel">
+      <button class="filters-toggle" onclick="toggleFilters()">Фильтры ▾</button>
+      <div class="filters-body" id="filtersBody">
+        <div class="filters-grid">
+          <div><label>Предмет</label><input type="text" id="filterSubject" placeholder="Математика, Python..." oninput="applyFilters()"></div>
+          <div><label>Класс</label><select id="filterGrade" onchange="applyFilters()"><option value="">Любой</option><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+          <div><label>Мин. рейтинг</label><input type="number" id="filterRating" min="0" max="5" step="0.1" placeholder="4.5" oninput="applyFilters()"></div>
+          <div><label>Школа</label><input type="text" id="filterSchool" placeholder="СУНЦ, лицей..." oninput="applyFilters()"></div>
+          <div><label>Формат</label><select id="filterFormat" onchange="applyFilters()"><option value="">Любой</option><option value="очно">Очно</option><option value="онлайн">Онлайн</option><option value="очно / онлайн">Очно + онлайн</option></select></div>
+        </div>
+        <div class="filters-actions">
+          <button class="btn" onclick="applyFilters()">Применить</button>
+          <button class="btn btn-secondary" onclick="clearFilters()">Сбросить</button>
+          <span class="filters-count" id="filtersCount"></span>
+        </div>
+      </div>
+    </div>
+    <input type="text" id="searchInput" placeholder="Поиск..." oninput="applyFilters()" class="search-input">
     <div id="mainUsersContainer"></div>
   </div>
 
@@ -161,13 +231,19 @@
 <nav class="bottom-nav" id="bottomNav" style="display:none">
   <button onclick="showScreen('main')" id="navMain" class="nav-btn">Главная</button>
   <button onclick="showScreen('anketa')" id="navAnketa" class="nav-btn">Анкета</button>
-  <button onclick="showScreen('chats')" id="navChats" class="nav-btn">Чаты</button>
+  <button onclick="showScreen('chats')" id="navChats" class="nav-btn">Чаты <span id="unreadBadge"></span></button>
   <button onclick="showScreen('settings')" id="navSettings" class="nav-btn">Настройки</button>
 </nav>
 
 <script>
 const DB_KEY = "users_db";
 const SESSION_KEY = "current_user_email";
+const SAFETY_KEY = "safety_accepted";
+const API_URL = "http://localhost:5000";
+
+let socket = null;
+let currentUserEmail = null;
+let messageCache = {}; // Локальный кэш сообщений
 
 function loadDB() { try { return JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch(e) { return []; } }
 function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
@@ -181,16 +257,57 @@ async function sha256(text) {
 const SUBJECTS = ["Математика","Информатика","Физика","Русский язык","Английский язык","Химия","Биология","История","Обществознание","Литература","География","Дизайн"];
 const DISTRICTS = ["г. Якутск","Абыйский улус","Алданский район","Аллаиховский улус","Амгинский улус","Анабарский улус","Булунский улус","Верхневилюйский улус","Верхнеколымский улус","Вилюйский улус","Горный улус","Жиганский улус","Кобяйский улус","Ленский район","Мегино-Кангаласский улус","Мирнинский район","Момский улус","Намский улус","Нерюнгринский район","Нюрбинский район","Олёкминский район","Оленёкский улус","Оймяконский улус","Сунтарский улус","Таттинский улус","Томпонский улус","Усть-Алданский улус","Усть-Майский улус","Усть-Янский улус","Хангаласский улус","Чурапчинский улус","Эвено-Бытантайский улус"];
 
-function showScreen(name) {
-  const allScreens = [
-    'loginScreen', 'registerScreen',
-    'anketaStep1', 'anketaStep2', 'anketaStep3', 'anketaStep4',
-    'mainScreen', 'viewProfileScreen', 'chatsScreen', 'settingsScreen'
-  ];
-  allScreens.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'none';
+// ===== ПАМЯТКА =====
+function acceptSafetyRules() {
+  localStorage.setItem(SAFETY_KEY, 'true');
+  showScreen('login');
+}
+
+// ===== SOCKET.IO =====
+function connectSocket(email) {
+  if (socket) socket.disconnect();
+  currentUserEmail = email;
+  socket = io(API_URL, { query: { email } });
+  socket.on('new_message', (msg) => {
+    // Сохраняем в кэш
+    const key = [msg.from, msg.to].sort().join('_');
+    if (!messageCache[key]) messageCache[key] = [];
+    messageCache[key].push(msg);
+    saveMessageCache();
+    
+    // Если открыт чат с отправителем — добавляем сразу
+    const chatWith = document.getElementById('chatWith');
+    if (chatWith && chatWith.dataset.email === msg.from) {
+      appendMessage(msg, false);
+    } else {
+      updateUnreadBadge();
+    }
   });
+}
+
+function saveMessageCache() {
+  localStorage.setItem('message_cache_' + currentUserEmail, JSON.stringify(messageCache));
+}
+
+function loadMessageCache() {
+  try {
+    messageCache = JSON.parse(localStorage.getItem('message_cache_' + currentUserEmail)) || {};
+  } catch(e) { messageCache = {}; }
+}
+
+async function updateUnreadBadge() {
+  try {
+    const res = await fetch(`${API_URL}/api/unread_count`, { headers: { 'X-User-Email': currentUserEmail } });
+    const data = await res.json();
+    const badge = document.getElementById('unreadBadge');
+    if (badge) badge.textContent = data.count > 0 ? ` (${data.count})` : '';
+  } catch(e) { console.log('Сервер недоступен'); }
+}
+
+// ===== НАВИГАЦИЯ =====
+function showScreen(name) {
+  const allScreens = ['safetyScreen','loginScreen','registerScreen','anketaStep1','anketaStep2','anketaStep3','anketaStep4','mainScreen','viewProfileScreen','chatsScreen','settingsScreen'];
+  allScreens.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
 
   if (name === 'anketa') {
     if (!getCurrentUser()) { showScreen('login'); return; }
@@ -217,24 +334,216 @@ function showScreen(name) {
       document.getElementById('usersCount').textContent = loadDB().length;
       const hasProfile = user.profile && Object.values(user.profile).some(v => v && (Array.isArray(v) ? v.length > 0 : true));
       document.getElementById('profileHint').style.display = hasProfile ? 'none' : 'block';
-      renderUsersList();
+      applyFilters();
     } else showScreen('login');
   }
 }
 
-function nextAnketaStep(step) {
-  if (step === 2) {
-    const name = document.getElementById('pfName').value.trim();
-    if (!name) { alert('Введите имя'); return; }
+// ===== ЧАТЫ (С ДВОЙНЫМ ХРАНЕНИЕМ) =====
+function getChatList() {
+  const user = getCurrentUser();
+  if (!user) return [];
+  return Array.isArray(user.chatList) ? user.chatList : [];
+}
+
+function isInChats(email) { return getChatList().includes(email); }
+
+function toggleChat(email) {
+  const db = loadDB();
+  const idx = db.findIndex(u => u.email === getCurrentUser().email);
+  if (idx === -1) return;
+  if (!Array.isArray(db[idx].chatList)) db[idx].chatList = [];
+  const pos = db[idx].chatList.indexOf(email);
+  if (pos === -1) { db[idx].chatList.push(email); alert('Добавлен в чаты'); }
+  else { db[idx].chatList.splice(pos, 1); alert('Удалён из чатов'); }
+  saveDB(db);
+  const viewScreen = document.getElementById('viewProfileScreen');
+  if (viewScreen.style.display !== 'none') viewUserProfile(email);
+  const chatsScreen = document.getElementById('chatsScreen');
+  if (chatsScreen.style.display !== 'none') renderChats();
+}
+
+function renderChats() {
+  const container = document.getElementById('chatsContainer');
+  const chatEmails = getChatList();
+  const db = loadDB();
+  if (chatEmails.length === 0) {
+    container.innerHTML = `<div class="empty-state"><b>Список чатов пуст</b>Добавьте пользователей через профиль.</div>`;
+    return;
   }
-  if (step === 4) {
-    const selected = getCheckedValues('canTeachCheckboxes');
-    if (selected.length === 0) { alert('Выберите хотя бы один предмет'); return; }
-    if (selected.length > 3) { alert('Можно выбрать не более 3 предметов'); return; }
-  }
-  ['anketaStep1','anketaStep2','anketaStep3','anketaStep4'].forEach(s => {
-    document.getElementById(s).style.display = 'none';
+  container.innerHTML = '';
+  chatEmails.forEach(email => {
+    const user = db.find(u => u.email === email);
+    if (!user) return;
+    const p = user.profile || {};
+    const name = p.name || user.login;
+    const card = document.createElement('div');
+    card.className = 'chat-card';
+    card.style.cursor = 'pointer';
+    card.onclick = () => openChatWindow(email, name);
+    card.innerHTML = `
+      <div class="chat-info"><b>${escapeHtml(name)}</b><small>${escapeHtml(p.school || p.district || '')}</small></div>
+      <button class="btn btn-secondary" onclick="event.stopPropagation(); removeChat('${email}')">Удалить</button>
+    `;
+    container.appendChild(card);
   });
+}
+
+function removeChat(email) { toggleChat(email); renderChats(); }
+
+async function openChatWindow(email, name) {
+  const container = document.getElementById('chatsContainer');
+  container.innerHTML = `
+    <button class="btn btn-secondary" onclick="renderChats()">← Назад</button>
+    <h3 style="margin:16px 0 8px;">${escapeHtml(name)}</h3>
+    <div id="chatMessages" style="max-height:400px; overflow-y:auto; background:var(--primary-light); padding:16px; border-radius:12px; margin-bottom:12px; display:flex; flex-direction:column;"></div>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="chatInput" placeholder="Введите сообщение..." style="flex:1; padding:10px; border:1.5px solid var(--border); border-radius:10px;">
+      <button class="btn" onclick="sendCurrentMessage('${email}')">Отправить</button>
+    </div>
+  `;
+  const chatWith = document.createElement('div');
+  chatWith.id = 'chatWith';
+  chatWith.dataset.email = email;
+  chatWith.style.display = 'none';
+  container.appendChild(chatWith);
+
+  // Загружаем историю: сначала с сервера, потом из кэша
+  const key = [currentUserEmail, email].sort().join('_');
+  let msgs = [];
+  
+  try {
+    const res = await fetch(`${API_URL}/api/messages/${email}`, { headers: { 'X-User-Email': currentUserEmail } });
+    msgs = await res.json();
+  } catch(e) {
+    console.log('Сервер недоступен, используем локальный кэш');
+  }
+  
+  // Добавляем сообщения из локального кэша, которых нет на сервере
+  if (messageCache[key]) {
+    messageCache[key].forEach(m => {
+      if (!msgs.find(x => x.text === m.text && x.time === m.time)) {
+        msgs.push(m);
+      }
+    });
+  }
+  
+  // Сортируем по времени
+  msgs.sort((a, b) => new Date(a.time) - new Date(b.time));
+  
+  const box = document.getElementById('chatMessages');
+  msgs.forEach(m => appendMessage(m, m.from_email === currentUserEmail));
+  box.scrollTop = box.scrollHeight;
+
+  document.getElementById('chatInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendCurrentMessage(email);
+  });
+}
+
+function appendMessage(msg, isMine) {
+  const box = document.getElementById('chatMessages');
+  if (!box) return;
+  const div = document.createElement('div');
+  div.style.cssText = `margin:6px 0; padding:10px 14px; border-radius:14px; max-width:75%; 
+    background:${isMine ? 'var(--primary)' : '#fff'}; 
+    color:${isMine ? '#fff' : 'var(--text)'};
+    align-self:${isMine ? 'flex-end' : 'flex-start'};
+    box-shadow:0 2px 4px rgba(0,0,0,0.05); word-wrap:break-word;`;
+  div.innerHTML = `<div>${escapeHtml(msg.text)}</div><small style="opacity:0.7; font-size:11px; display:block; margin-top:4px;">${new Date(msg.time).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</small>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendCurrentMessage(toEmail) {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const msg = { from: currentUserEmail, to: toEmail, text, time: new Date().toISOString() };
+  
+  // Сразу показываем в интерфейсе
+  appendMessage(msg, true);
+  input.value = '';
+  
+  // Сохраняем в кэш
+  const key = [currentUserEmail, toEmail].sort().join('_');
+  if (!messageCache[key]) messageCache[key] = [];
+  messageCache[key].push(msg);
+  saveMessageCache();
+  
+  // Пытаемся отправить на сервер
+  try {
+    await fetch(`${API_URL}/api/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from_email: currentUserEmail, to_email: toEmail, text })
+    });
+  } catch(e) {
+    console.log('Сообщение сохранено локально, сервер недоступен');
+  }
+}
+
+// ===== ФИЛЬТРЫ =====
+function toggleFilters() { document.getElementById('filtersBody').classList.toggle('open'); }
+
+function applyFilters() {
+  const container = document.getElementById("mainUsersContainer");
+  const db = loadDB();
+  const cur = getCurrentUser();
+  if (!cur) { container.innerHTML = "<p>Сессия не активна.</p>"; return; }
+
+  const subject = (document.getElementById('filterSubject').value || '').trim().toLowerCase();
+  const grade = document.getElementById('filterGrade').value;
+  const minRating = parseFloat(document.getElementById('filterRating').value);
+  const school = (document.getElementById('filterSchool').value || '').trim().toLowerCase();
+  const format = (document.getElementById('filterFormat').value || '').trim().toLowerCase();
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+
+  let list = db.filter(u => u.email !== cur.email);
+  if (subject) list = list.filter(u => { const p = u.profile || {}; return ((p.canTeach||[]).join(' ')+(p.wantLearn||[]).join(' ')+(p.canHelpDetails||'')+(p.needHelpDetails||'')).toLowerCase().includes(subject); });
+  if (grade) list = list.filter(u => String(u.profile?.grade) === grade);
+  if (!isNaN(minRating)) list = list.filter(u => (u.profile?.rating || 0) >= minRating);
+  if (school) list = list.filter(u => (u.profile?.school || '').toLowerCase().includes(school));
+  if (format) list = list.filter(u => (u.profile?.format || '').toLowerCase().includes(format));
+  if (search) list = list.filter(u => { const p = u.profile || {}; return [u.login, p.name, p.school, ...(p.canTeach||[]), ...(p.wantLearn||[])].join(' ').toLowerCase().includes(search); });
+
+  const totalStudents = db.filter(u => u.isStudent).length;
+  document.getElementById('filtersCount').textContent = `Найдено: ${list.length} из ${totalStudents}`;
+
+  if (list.length === 0) { container.innerHTML = "<p>Никого не найдено.</p>"; return; }
+  container.innerHTML = "";
+  list.forEach(user => {
+    const card = document.createElement("div"); card.className = "user-card"; card.onclick = () => viewUserProfile(user.email);
+    const p = user.profile || {}; const name = p.name || user.login;
+    let c = `<b>${escapeHtml(name)}</b>`;
+    if (user.isStudent) {
+      c += `<br>Рейтинг: ${p.rating || '—'}/5.0`;
+      if (p.grade) c += `<br>${p.grade} класс`;
+      if (p.school) c += `<br>${escapeHtml(p.school)}`;
+      if (p.format) c += `<br>${escapeHtml(p.format)}`;
+      if (p.canTeach?.length) c += `<br><br><b>Могу:</b> ${p.canTeach.join(', ')}`;
+      if (p.wantLearn?.length) c += `<br><b>Нужно:</b> ${p.wantLearn.join(', ')}`;
+    } else {
+      c += `<br>${escapeHtml(p.district || '—')}`;
+      if (p.canTeach) c += `<br>${p.canTeach.join(', ')}`;
+    }
+    c += `<br><small>Нажмите для просмотра</small>`;
+    card.innerHTML = c; container.appendChild(card);
+  });
+}
+
+function clearFilters() {
+  ['filterSubject','filterGrade','filterRating','filterSchool','filterFormat','searchInput'].forEach(id => document.getElementById(id).value = '');
+  applyFilters();
+}
+
+function nextAnketaStep(step) {
+  if (step === 2 && !document.getElementById('pfName').value.trim()) { alert('Введите имя'); return; }
+  if (step === 4) {
+    const s = getCheckedValues('canTeachCheckboxes');
+    if (s.length === 0) { alert('Выберите предмет'); return; }
+    if (s.length > 3) { alert('Не более 3'); return; }
+  }
+  ['anketaStep1','anketaStep2','anketaStep3','anketaStep4'].forEach(s => document.getElementById(s).style.display = 'none');
   document.getElementById('anketaStep' + step).style.display = 'block';
 }
 
@@ -257,8 +566,7 @@ function openAnketa() {
 }
 
 function finishAnketa() {
-  const selected = getCheckedValues('wantLearnCheckboxes');
-  if (selected.length > 2) { alert('Можно выбрать не более 2 предметов'); return; }
+  if (getCheckedValues('wantLearnCheckboxes').length > 2) { alert('Не более 2 предметов'); return; }
   saveAnketa();
   showScreen('main');
 }
@@ -288,130 +596,12 @@ async function saveAnketa() {
   alert('Анкета сохранена!');
 }
 
-// ===== ЧАТЫ =====
-function getChatList() {
-  const user = getCurrentUser();
-  if (!user) return [];
-  return Array.isArray(user.chatList) ? user.chatList : [];
-}
-
-function isInChats(email) {
-  return getChatList().includes(email);
-}
-
-function toggleChat(email) {
-  const db = loadDB();
-  const idx = db.findIndex(u => u.email === getCurrentUser().email);
-  if (idx === -1) return;
-  if (!Array.isArray(db[idx].chatList)) db[idx].chatList = [];
-  
-  const pos = db[idx].chatList.indexOf(email);
-  if (pos === -1) {
-    db[idx].chatList.push(email);
-    saveDB(db);
-    alert('Пользователь добавлен в чаты');
-  } else {
-    db[idx].chatList.splice(pos, 1);
-    saveDB(db);
-    alert('Пользователь удалён из чатов');
-  }
-  
-  // Обновляем текущий экран
-  const viewScreen = document.getElementById('viewProfileScreen');
-  if (viewScreen.style.display !== 'none') {
-    viewUserProfile(email);
-  }
-  const chatsScreen = document.getElementById('chatsScreen');
-  if (chatsScreen.style.display !== 'none') {
-    renderChats();
-  }
-}
-
-function renderChats() {
-  const container = document.getElementById('chatsContainer');
-  const chatEmails = getChatList();
-  const db = loadDB();
-  
-  if (chatEmails.length === 0) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <b>Список чатов пуст</b>
-        Перейдите на главную, выберите пользователя и нажмите "В чаты", чтобы добавить его сюда.
-      </div>
-    `;
-    return;
-  }
-  
-  container.innerHTML = '';
-  chatEmails.forEach(email => {
-    const user = db.find(u => u.email === email);
-    if (!user) return;
-    const p = user.profile || {};
-    const name = p.name || user.login;
-    
-    const card = document.createElement('div');
-    card.className = 'chat-card';
-    
-    const info = document.createElement('div');
-    info.className = 'chat-info';
-    info.style.cursor = 'pointer';
-    info.onclick = () => viewUserProfile(email);
-    info.innerHTML = `<b>${escapeHtml(name)}</b><small>${escapeHtml(p.school || p.district || '')}</small>`;
-    
-    const actions = document.createElement('div');
-    actions.className = 'chat-actions';
-    
-    const chatBtn = document.createElement('button');
-    chatBtn.className = 'btn';
-    chatBtn.textContent = 'Написать';
-    chatBtn.onclick = () => alert('Функция переписки в разработке');
-    
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'btn btn-secondary';
-    removeBtn.textContent = 'Удалить';
-    removeBtn.onclick = () => {
-      if (confirm('Удалить из чатов?')) toggleChat(email);
-    };
-    
-    actions.appendChild(chatBtn);
-    actions.appendChild(removeBtn);
-    card.appendChild(info);
-    card.appendChild(actions);
-    container.appendChild(card);
-  });
-}
-
 function setMsg(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
 function escapeHtml(s) { if (!s) return ""; return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-
-function fillDistrictsSelect() {
-  const select = document.getElementById("pfDistrict");
-  DISTRICTS.forEach(d => { const o = document.createElement("option"); o.value = d; o.textContent = d; select.appendChild(o); });
-}
-
-function generateCheckboxes(containerId, prefix, maxSelect, selected = []) {
-  const container = document.getElementById(containerId);
-  container.innerHTML = "";
-  SUBJECTS.forEach((subject, idx) => {
-    const checked = selected.includes(subject) ? "checked" : "";
-    const label = document.createElement("label");
-    label.innerHTML = `<input type="checkbox" id="${prefix}_${idx}" value="${subject}" ${checked} onchange="limitCheckboxes('${containerId}', ${maxSelect})"> ${subject}`;
-    container.appendChild(label);
-  });
-}
-
-function limitCheckboxes(containerId, maxSelect) {
-  const checkboxes = document.querySelectorAll(`#${containerId} input[type="checkbox"]`);
-  const checked = Array.from(checkboxes).filter(cb => cb.checked);
-  if (checked.length > maxSelect) {
-    event.target.checked = false;
-    alert(`Можно выбрать не более ${maxSelect} предметов`);
-  }
-}
-
-function getCheckedValues(containerId) {
-  return Array.from(document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)).map(cb => cb.value);
-}
+function fillDistrictsSelect() { const s = document.getElementById("pfDistrict"); DISTRICTS.forEach(d => { const o = document.createElement("option"); o.value = d; o.textContent = d; s.appendChild(o); }); }
+function generateCheckboxes(id, prefix, max, sel = []) { const c = document.getElementById(id); c.innerHTML = ""; SUBJECTS.forEach((s, i) => { const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" id="${prefix}_${i}" value="${s}" ${sel.includes(s)?"checked":""} onchange="limitCheckboxes('${id}',${max})"> ${s}`; c.appendChild(l); }); }
+function limitCheckboxes(id, max) { const cb = document.querySelectorAll(`#${id} input[type="checkbox"]`); if (Array.from(cb).filter(x => x.checked).length > max) { event.target.checked = false; alert(`Не более ${max}`); } }
+function getCheckedValues(id) { return Array.from(document.querySelectorAll(`#${id} input[type="checkbox"]:checked`)).map(cb => cb.value); }
 function getRadioValue(name) { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : ""; }
 
 async function doRegister() {
@@ -422,12 +612,22 @@ async function doRegister() {
   if (!login || !email || !password) return setMsg("regMsg", "Заполните все поля");
   if (password.length < 6) return setMsg("regMsg", "Пароль минимум 6 символов");
   if (!privacy) return setMsg("regMsg", "Примите политику");
+
   const db = loadDB();
   if (db.some(u => u.login === login)) return setMsg("regMsg", "Логин занят");
   if (db.some(u => u.email === email)) return setMsg("regMsg", "Email занят");
   const hash = await sha256(password);
   db.push({ id: Date.now(), login, email, password_hash: hash, privacy_accepted: true, created_at: new Date().toISOString(), profile: {}, isStudent: false, messages: [], chatList: [] });
   saveDB(db);
+
+  try {
+    await fetch(`${API_URL}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login, email, password })
+    });
+  } catch(e) { console.log('Сервер недоступен, регистрация только локальная'); }
+
   setMsg("regMsg", "Успешно! Теперь войдите");
   setTimeout(() => showScreen("login"), 1000);
 }
@@ -436,23 +636,30 @@ async function doLogin() {
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const password = document.getElementById("loginPassword").value;
   if (!email || !password) return setMsg("loginMsg", "Заполните все поля");
+
   const hash = await sha256(password);
   const user = loadDB().find(u => u.email === email && u.password_hash === hash);
   if (!user) return setMsg("loginMsg", "Неверный email или пароль");
+
   localStorage.setItem(SESSION_KEY, email);
+  connectSocket(email);
+  loadMessageCache();
+  updateUnreadBadge();
   showScreen("main");
 }
 
-function logout() { localStorage.removeItem(SESSION_KEY); showScreen("login"); }
+function logout() {
+  if (socket) socket.disconnect();
+  currentUserEmail = null;
+  localStorage.removeItem(SESSION_KEY);
+  showScreen("login");
+}
+
 function getCurrentUser() { const email = localStorage.getItem(SESSION_KEY); if (!email) return null; return loadDB().find(u => u.email === email) || null; }
 
 function cleanKeys(obj) {
   if (Array.isArray(obj)) return obj.map(cleanKeys);
-  if (obj && typeof obj === "object") {
-    const cleaned = {};
-    for (const key in obj) { const value = obj[key]; cleaned[key.trim()] = (typeof value === "string") ? value.trim() : cleanKeys(value); }
-    return cleaned;
-  }
+  if (obj && typeof obj === "object") { const c = {}; for (const k in obj) { const v = obj[k]; c[k.trim()] = (typeof v === "string") ? v.trim() : cleanKeys(v); } return c; }
   return obj;
 }
 
@@ -472,12 +679,15 @@ function importStudentsBase(event) {
         if (db.some(u => u.email === email)) return;
         const canTeach = (student.can_help || []).map(h => h.subject);
         const wantLearn = (student.need_help || []).map(h => h.subject);
+        const canHelpDetails = (student.can_help || []).map(h => `${h.subject}: ${h.topic}`).join('; ');
+        const needHelpDetails = (student.need_help || []).map(h => `${h.subject}: ${h.topic}`).join('; ');
         db.push({
           id: student.id || Date.now() + Math.random(), login: student.name, email,
           password_hash: "student_base_import", privacy_accepted: true,
           created_at: new Date().toISOString(), isStudent: true, messages: [], chatList: [],
           profile: { name: student.name, grade: student.grade, school: student.school,
-            canTeach, wantLearn, format: student.format, availableDays: student.available_days, rating: student.rating }
+            canTeach, wantLearn, canHelpDetails, needHelpDetails,
+            format: student.format, availableDays: student.available_days, rating: student.rating }
         });
         added++;
       });
@@ -487,34 +697,6 @@ function importStudentsBase(event) {
     } catch (err) { alert("Ошибка: " + err.message); }
   };
   reader.readAsText(file); event.target.value = "";
-}
-
-function renderUsersList() {
-  const container = document.getElementById("mainUsersContainer");
-  const db = loadDB(); const cur = getCurrentUser();
-  const q = (document.getElementById('searchInput').value || '').toLowerCase();
-  if (!cur) { container.innerHTML = "<p>Сессия не активна.</p>"; return; }
-  let list = db.filter(u => u.email !== cur.email);
-  if (q) list = list.filter(u => { const p = u.profile || {}; return [u.login, p.name, p.school, ...(p.canTeach||[]), ...(p.wantLearn||[])].join(' ').toLowerCase().includes(q); });
-  if (!list.length) { container.innerHTML = "<p>Никого не найдено.</p>"; return; }
-  container.innerHTML = "";
-  list.forEach(user => {
-    const card = document.createElement("div"); card.className = "user-card"; card.onclick = () => viewUserProfile(user.email);
-    const p = user.profile || {}; const name = p.name || user.login;
-    let c = `<b>${escapeHtml(name)}</b>`;
-    if (user.isStudent) {
-      c += `<br>Рейтинг: ${p.rating || '—'}/5.0`;
-      if (p.grade) c += `<br>${p.grade} класс`;
-      if (p.school) c += `<br>${escapeHtml(p.school)}`;
-      if (p.canTeach && p.canTeach.length) c += `<br><br><b>Могу:</b> ${p.canTeach.join(', ')}`;
-      if (p.wantLearn && p.wantLearn.length) c += `<br><b>Нужно:</b> ${p.wantLearn.join(', ')}`;
-    } else {
-      c += `<br>${escapeHtml(p.district || '—')}`;
-      if (p.canTeach) c += `<br>${p.canTeach.join(', ')}`;
-    }
-    c += `<br><small>Нажмите для просмотра</small>`;
-    card.innerHTML = c; container.appendChild(card);
-  });
 }
 
 function viewUserProfile(email) {
@@ -527,19 +709,14 @@ function viewUserProfile(email) {
     if (p.grade) html += `<p>Класс: ${p.grade}</p>`;
     if (p.school) html += `<p>Школа: ${escapeHtml(p.school)}</p>`;
     if (p.format) html += `<p>Формат: ${escapeHtml(p.format)}</p>`;
-    if (p.canTeach && p.canTeach.length) html += `<h4>Могу помочь:</h4><p>${p.canTeach.join(', ')}</p>`;
-    if (p.wantLearn && p.wantLearn.length) html += `<h4>Нужна помощь:</h4><p>${p.wantLearn.join(', ')}</p>`;
+    if (p.availableDays) html += `<p>Дни: ${escapeHtml(p.availableDays)}</p>`;
+    if (p.canTeach?.length) { html += `<h4>Могу помочь:</h4><ul>`; p.canTeach.forEach(s => { const t = (p.canHelpDetails||'').split('; ').find(x => x.startsWith(s+':')); html += `<li><b>${escapeHtml(s)}</b>${t?' — '+escapeHtml(t.split(': ')[1]):''}</li>`; }); html += `</ul>`; }
+    if (p.wantLearn?.length) { html += `<h4>Нужна помощь:</h4><ul>`; p.wantLearn.forEach(s => { const t = (p.needHelpDetails||'').split('; ').find(x => x.startsWith(s+':')); html += `<li><b>${escapeHtml(s)}</b>${t?' — '+escapeHtml(t.split(': ')[1]):''}</li>`; }); html += `</ul>`; }
   } else {
-    const rows = [["Имя", p.name], ["Фамилия", p.surname], ["Возраст", p.age], ["Район", p.district], ["Телефон", p.phone], ["О себе", p.about], ["Пол", p.gender], ["Школа", p.school], ["Язык", p.language], ["Формат", p.format]];
-    rows.filter(([,v]) => v).forEach(([k,v]) => { html += `<p><b>${k}:</b> ${escapeHtml(String(v))}</p>`; });
+    [["Имя",p.name],["Фамилия",p.surname],["Возраст",p.age],["Район",p.district],["Телефон",p.phone],["О себе",p.about],["Пол",p.gender],["Школа",p.school],["Язык",p.language],["Формат",p.format]].filter(([,v])=>v).forEach(([k,v])=>{ html += `<p><b>${k}:</b> ${escapeHtml(String(v))}</p>`; });
   }
-  
-  // Кнопка добавления/удаления из чатов
   const inChats = isInChats(email);
-  html += `<div class="btn-row">`;
-  html += `<button class="btn ${inChats ? 'btn-secondary' : ''}" onclick="toggleChat('${email}')">${inChats ? 'Убрать из чатов' : 'В чаты'}</button>`;
-  html += `</div>`;
-  
+  html += `<div class="btn-row"><button class="btn ${inChats ? 'btn-secondary' : ''}" onclick="toggleChat('${email}')">${inChats ? 'Убрать из чатов' : 'В чаты'}</button></div>`;
   document.getElementById("viewProfileData").innerHTML = html;
 }
 
@@ -548,8 +725,21 @@ function clearDB() { if (confirm("Удалить все данные?")) { local
 
 window.addEventListener("DOMContentLoaded", () => {
   fillDistrictsSelect();
+  
+  // Проверяем, принята ли памятка
+  const safetyAccepted = localStorage.getItem(SAFETY_KEY);
+  if (!safetyAccepted) {
+    showScreen('safety');
+    return;
+  }
+  
   const se = localStorage.getItem(SESSION_KEY);
-  if (se && loadDB().find(u => u.email === se)) { showScreen("main"); return; }
+  if (se && loadDB().find(u => u.email === se)) {
+    connectSocket(se);
+    loadMessageCache();
+    updateUnreadBadge();
+    showScreen("main"); return;
+  }
   showScreen("login");
 });
 </script>
