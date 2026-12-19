@@ -6,55 +6,181 @@
 <title>СберТандем</title>
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<style>
+/* ===== СТАТУС СОЕДИНЕНИЯ С СЕРВЕРОМ ===== */
+.server-status {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff9c4;
+  color: #1a2b3c;
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  display: none;
+  border: 1px solid #f5a623;
+}
+.server-status.error { background: #ffebee; border-color: #E57373; color: #C62828; }
+.server-status.ok { background: #e8f5e9; border-color: #4CAF50; color: #2e7d32; display: block; }
+
+/* ===== ИНДИКАТОР "ОТПРАВЛЕНО/ДОСТАВЛЕНО" ===== */
+.msg-status {
+  font-size: 9px;
+  color: #8a94a6;
+  margin-top: 2px;
+  text-align: right;
+}
+.msg-status.sent { color: #8a94a6; }
+.msg-status.delivered { color: #4CAF50; }
+
+/* ===== ПЛАШКА ПЛАНИРОВАНИЯ ВСТРЕЧИ ===== */
+.meeting-modal {
+  background: #fff;
+  border-radius: 20px;
+  width: 92%;
+  max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  padding: 24px;
+  position: relative;
+}
+.meeting-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.meeting-modal-header h3 { font-size: 20px; font-weight: 700; color: #1a2b3c; margin: 0; }
+.meeting-modal-close {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #E8F6FB; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #1a2b3c; transition: background 0.2s; padding: 0; flex-shrink: 0;
+}
+.meeting-modal-close:hover { background: #D0E8F0; }
+.meeting-modal-body { display: flex; flex-direction: column; gap: 4px; }
+.meeting-label { display: block; font-size: 14px; font-weight: 600; color: #1a2b3c; margin: 12px 0 6px; }
+.meeting-input {
+  width: 100%; padding: 12px 14px;
+  border: 1.5px solid #DCE4EC; border-radius: 10px;
+  font-size: 14px; font-family: inherit;
+  background: #F5F8FA; color: #1a2b3c;
+  transition: border-color 0.2s, background 0.2s;
+}
+.meeting-input::placeholder { color: #8a94a6; }
+.meeting-input:focus { outline: none; border-color: #87CEEB; background: #fff; }
+.meeting-textarea { resize: vertical; min-height: 70px; }
+.meeting-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.meeting-format-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.meeting-checkbox-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; color: #1a2b3c; cursor: pointer;
+  margin: 6px 0; user-select: none;
+}
+.meeting-checkbox-label input[type="checkbox"] { display: none; }
+.meeting-checkbox-custom {
+  width: 20px; height: 20px; border: 1.5px solid #B8D8E8;
+  border-radius: 5px; background: #F5F8FA;
+  flex-shrink: 0; position: relative; transition: all 0.2s;
+}
+.meeting-checkbox-label input[type="checkbox"]:checked + .meeting-checkbox-custom {
+  background: #87CEEB; border-color: #5FB8D9;
+}
+.meeting-checkbox-label input[type="checkbox"]:checked + .meeting-checkbox-custom::after {
+  content: ''; position: absolute;
+  left: 6px; top: 2px; width: 5px; height: 10px;
+  border: solid #fff; border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.meeting-checkbox-row { margin-top: 8px; font-size: 13px; color: #5a6b7d; align-items: flex-start; }
+.meeting-checkbox-row .meeting-checkbox-custom { margin-top: 2px; }
+.meeting-submit-btn {
+  width: 100%; padding: 14px; margin-top: 18px;
+  background: #B8D8E8; color: #fff; border: none;
+  border-radius: 12px; font-size: 16px; font-weight: 600;
+  font-family: inherit; cursor: pointer; transition: background 0.2s;
+}
+.meeting-submit-btn:hover { background: #5FB8D9; }
+.meeting-submit-btn:active { transform: scale(0.98); }
+
+/* ===== БЕЙДЖ БАЛЛОВ ===== */
+.score-badge {
+  background: #8a94a6; color: #fff; border-radius: 14px;
+  padding: 4px 10px; font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 3px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12); white-space: nowrap;
+}
+
+/* ===== СПИСОК ЧАТОВ ===== */
+.chat-list-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; margin: 8px 16px;
+  background: #fff; border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  cursor: pointer; transition: transform 0.2s;
+}
+.chat-list-item:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.chat-list-avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: #d0d0d0; display: flex; align-items: center;
+  justify-content: center; font-size: 20px; font-weight: 700;
+  color: #5a7a94; flex-shrink: 0;
+}
+.chat-list-info { flex: 1; min-width: 0; }
+.chat-list-info b { display: block; font-size: 15px; margin-bottom: 4px; }
+.chat-list-info small { color: #5a6b7d; font-size: 12px; }
+.chats-list-scroll { flex: 1; overflow-y: auto; padding-bottom: 16px; }
+</style>
 </head>
 <body>
 
 <div class="header">СберТандем</div>
 
+<!-- Индикатор статуса сервера -->
+<div id="serverStatus" class="server-status">🔌 Подключение к серверу...</div>
+
 <div class="container">
 
-  <!-- ПАМЯТКА БЕЗОПАСНОСТИ -->
-  <div id="safetyScreen" style="display:none">
-    <h1>📋 Памятка безопасности</h1>
+  <!-- ПАМЯТКА -->
+  <div id="safetyScreen">
+    <h1>Памятка безопасности</h1>
     <div class="anketa-card" style="max-height:70vh; overflow-y:auto;">
       <p><b>Добро пожаловать в безопасное образовательное пространство!</b></p>
       <p>Доступ сюда есть только у подтвержденных учеников и учителей через АИС «Сетевой Город. Образование», но чтобы каждая встреча проходила комфортно и с пользой, соблюдай эти 7 простых правил.</p>
-      
       <h3>1. Выбирай проверенные места для очных встреч</h3>
       <ul>
         <li>Только публичные и образовательные пространства: школьная библиотека, свободный кабинет с разрешения учителя, коворкинг, кванториум, «Точка кипения» или молодежный центр.</li>
         <li>Никаких закрытых и частных мест: не назначай и не соглашайся на встречи в квартирах, подъездах, пустых дворах или безлюдных местах.</li>
       </ul>
-
       <h3>2. Следи за временем суток</h3>
       <ul>
         <li>Рекомендуемое время: с 09:00 до 19:00 (в будни — на больших переменах или сразу после уроков, в выходные — в дневное время).</li>
         <li>Не назначай очные занятия поздно вечером (особенно в зимнее время и в морозы). Если нужно разобрать тему после 19:00 — переводи встречу в онлайн.</li>
       </ul>
-
       <h3>3. Предупреди родителей или учителя</h3>
       <ul>
         <li>Перед любой очной встречей обязательно сообщи родителям (законным представителям) или классному руководителю: с кем, где и во сколько ты занимаешься, и во сколько планируешь вернуться домой.</li>
       </ul>
-
       <h3>4. Используй безопасные площадки для онлайна</h3>
       <ul>
         <li>Для дистанционных разборов (особенно с ребятами из других школ и улусов) используй рекомендованные российские сервисы с защищенной связью: Сферум, VK Звонки, Яндекс Телемост или мессенджер MAX.</li>
         <li>Не переходи по подозрительным внешним ссылкам и не скачивай неизвестные файлы.</li>
       </ul>
-
       <h3>5. Договорись о плане заранее</h3>
       <ul>
         <li>Перед созвоном или встречей скинь напарнику конкретную тему и 2–3 задачи, которые нужно разобрать (например: «Задание №14 ОГЭ по информатике»).</li>
         <li>Оптимальная длительность одного разбора — 30–45 минут: так вы не устанете и успеете разобрать главное.</li>
       </ul>
-
       <h3>6. Будь дружелюбным и уважай чужой темп</h3>
       <ul>
         <li>Здесь все учатся: никто не обязан знать всё. Не высмеивай ошибки напарника, объясняй спокойно и терпеливо.</li>
         <li>Если тебе комфортнее разбирать сложные термины на родном языке — заранее договоритесь об общении на саха тыла или русском.</li>
       </ul>
-
       <h3>7. Только учеба и нейтральные темы</h3>
       <ul>
         <li>Платформа создана для подготовки к урокам, ОГЭ, ЕГЭ и олимпиадам. Общайтесь на учебные и нейтральные темы.</li>
@@ -96,88 +222,12 @@
     </div>
   </div>
 
-  <!-- АНКЕТА: ШАГ 1 -->
-  <div id="anketaStep1" style="display:none">
-    <h1>Анкета</h1>
-    <div class="progress-bar"><div class="progress-fill" style="width:25%"></div></div>
-    <div class="anketa-card">
-      <div class="row-2">
-        <div><label>Имя</label><input type="text" id="pfName" placeholder="Введите имя"></div>
-        <div><label>Фамилия</label><input type="text" id="pfSurname" placeholder="Введите фамилию"></div>
-      </div>
-      <div class="row-2">
-        <div><label>Возраст</label><input type="number" id="pfAge" min="1" max="120" placeholder="Укажите возраст"></div>
-        <div><label>Район Якутии</label><select id="pfDistrict"><option value="">Укажите район</option></select></div>
-      </div>
-      <label>Телефон</label><input type="tel" id="pfPhone" placeholder="Введите номер телефона">
-      <label>О себе</label><textarea id="pfAbout" rows="3" placeholder="Расскажите немного о себе"></textarea>
-      <label>Пол</label>
-      <div class="radio-group">
-        <label><input type="radio" name="pfGender" value="Мужской"> Мужской</label>
-        <label><input type="radio" name="pfGender" value="Женский"> Женский</label>
-      </div>
-      <button class="btn" onclick="nextAnketaStep(2)">Далее</button>
-    </div>
-  </div>
-
-  <!-- АНКЕТА: ШАГ 2 -->
-  <div id="anketaStep2" style="display:none">
-    <h1>Анкета</h1>
-    <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
-    <div class="anketa-card">
-      <label>Школа обучения</label><input type="text" id="pfSchool" placeholder="Укажите название или номер школы">
-      <label>Язык объяснения</label>
-      <div class="radio-group">
-        <label><input type="radio" name="pfLanguage" value="саха"> саха</label>
-        <label><input type="radio" name="pfLanguage" value="русский"> русский</label>
-        <label><input type="radio" name="pfLanguage" value="оба"> оба</label>
-      </div>
-      <label>Формат обучения</label>
-      <div class="radio-group">
-        <label><input type="radio" name="pfFormat" value="Очно"> Очно</label>
-        <label><input type="radio" name="pfFormat" value="Заочно"> Заочно</label>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-secondary" onclick="nextAnketaStep(1)">Назад</button>
-        <button class="btn" onclick="nextAnketaStep(3)">Далее</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- АНКЕТА: ШАГ 3 -->
-  <div id="anketaStep3" style="display:none">
-    <h1>Анкета</h1>
-    <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
-    <div class="anketa-card">
-      <h3>Могу учить</h3><p>Выберите до 3 предметов</p>
-      <div class="subjects-grid" id="canTeachCheckboxes"></div>
-      <div class="btn-row">
-        <button class="btn btn-secondary" onclick="nextAnketaStep(2)">Назад</button>
-        <button class="btn" onclick="nextAnketaStep(4)">Далее</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- АНКЕТА: ШАГ 4 -->
-  <div id="anketaStep4" style="display:none">
-    <h1>Анкета</h1>
-    <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
-    <div class="anketa-card">
-      <h3>Хочу научиться</h3>
-      <div class="subjects-grid" id="wantLearnCheckboxes"></div>
-      <div class="btn-row">
-        <button class="btn btn-secondary" onclick="nextAnketaStep(3)">Назад</button>
-        <button class="btn" onclick="finishAnketa()">Завершить</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ГЛАВНАЯ -->
   <div id="mainScreen" style="display:none">
     <h1>Главная</h1>
     <p>Привет, <b id="currentUserGreeting">...</b>! В базе: <b id="usersCount">0</b> пользователей</p>
     <div id="profileHint" class="hint-box" style="display:none">
-      Заполните анкету, чтобы другие пользователи могли узнать о вас. Перейдите во вкладку <b>Анкета</b> внизу экрана.
+      Заполните анкету, чтобы другие пользователи могли узнать о вас. Перейдите во вкладку <b>Профиль</b> внизу экрана.
     </div>
     <div class="filters-panel">
       <button class="filters-toggle" onclick="toggleFilters()">Фильтры ▾</button>
@@ -200,17 +250,145 @@
     <div id="mainUsersContainer"></div>
   </div>
 
-  <!-- ПРОСМОТР ПРОФИЛЯ -->
+  <!-- ПРОСМОТР ПРОФИЛЯ ДРУГОГО -->
   <div id="viewProfileScreen" style="display:none">
     <h1>Профиль</h1>
     <button class="btn btn-secondary" onclick="showScreen('main')">На главную</button>
     <div id="viewProfileData" style="margin-top:16px;"></div>
   </div>
 
+  <!-- МОЙ ПРОФИЛЬ -->
+  <div id="profileScreen" style="display:none">
+    <div class="profile-header">
+      <div class="profile-avatar" id="profileAvatar">?</div>
+      <button class="settings-icon" onclick="showScreen('settings')" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="profile-info">
+      <h2 class="profile-name" id="profileName">Ник</h2>
+      <p class="profile-status" id="profileStatus">Школьник</p>
+      <div class="profile-rating"><span class="star">☆</span> Рейтинг: <span id="profileRating">—</span></div>
+    </div>
+    <div class="profile-tabs">
+      <button class="tab-btn active" onclick="showProfileSection('myData')" id="tabMyData">Мои данные</button>
+      <button class="tab-btn" onclick="showProfileSection('achievements')" id="tabAchievements">Достижения</button>
+      <button class="tab-btn" onclick="showProfileSection('friends')" id="tabFriends">Друзья</button>
+    </div>
+
+    <div id="sectionMyData" class="profile-section">
+      <div id="anketaStep1" class="anketa-step active">
+        <div class="anketa-card">
+          <h3>Шаг 1 из 4</h3>
+          <div class="progress-bar"><div class="progress-fill" style="width:25%"></div></div>
+          <div class="row-2">
+            <div><label>Имя</label><input type="text" id="pfName" placeholder="Введите имя"></div>
+            <div><label>Фамилия</label><input type="text" id="pfSurname" placeholder="Введите фамилию"></div>
+          </div>
+          <div class="row-2">
+            <div><label>Возраст</label><input type="number" id="pfAge" min="1" max="120" placeholder="Укажите возраст"></div>
+            <div><label>Район Якутии</label><select id="pfDistrict"><option value="">Укажите район</option></select></div>
+          </div>
+          <label>Телефон</label><input type="tel" id="pfPhone" placeholder="Введите номер телефона">
+          <label>О себе</label><textarea id="pfAbout" rows="3" placeholder="Расскажите немного о себе"></textarea>
+          <label>Пол</label>
+          <div class="radio-group">
+            <label><input type="radio" name="pfGender" value="Мужской"> Мужской</label>
+            <label><input type="radio" name="pfGender" value="Женский"> Женский</label>
+          </div>
+          <button class="btn" onclick="nextAnketaStep(2)">Далее</button>
+        </div>
+      </div>
+      <div id="anketaStep2" class="anketa-step">
+        <div class="anketa-card">
+          <h3>Шаг 2 из 4</h3>
+          <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+          <label>Школа обучения</label><input type="text" id="pfSchool" placeholder="Укажите название или номер школы">
+          <label>Язык объяснения</label>
+          <div class="radio-group">
+            <label><input type="radio" name="pfLanguage" value="саха"> саха</label>
+            <label><input type="radio" name="pfLanguage" value="русский"> русский</label>
+            <label><input type="radio" name="pfLanguage" value="оба"> оба</label>
+          </div>
+          <label>Формат обучения</label>
+          <div class="radio-group">
+            <label><input type="radio" name="pfFormat" value="Очно"> Очно</label>
+            <label><input type="radio" name="pfFormat" value="Заочно"> Заочно</label>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="nextAnketaStep(1)">Назад</button>
+            <button class="btn" onclick="nextAnketaStep(3)">Далее</button>
+          </div>
+        </div>
+      </div>
+      <div id="anketaStep3" class="anketa-step">
+        <div class="anketa-card">
+          <h3>Шаг 3 из 4 — Могу учить</h3>
+          <p>Выберите до 3 предметов</p>
+          <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
+          <div class="subjects-grid" id="canTeachCheckboxes"></div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="nextAnketaStep(2)">Назад</button>
+            <button class="btn" onclick="nextAnketaStep(4)">Далее</button>
+          </div>
+        </div>
+      </div>
+      <div id="anketaStep4" class="anketa-step">
+        <div class="anketa-card">
+          <h3>Шаг 4 из 4 — Хочу научиться</h3>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+          <div class="subjects-grid" id="wantLearnCheckboxes"></div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="nextAnketaStep(3)">Назад</button>
+            <button class="btn" onclick="finishAnketa()">Завершить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sectionAchievements" class="profile-section" style="display:none">
+      <div class="anketa-card">
+        <h3>🏆 Достижения</h3>
+        <p>Здесь будут отображаться ваши достижения и награды.</p>
+        <div class="achievements-grid">
+          <div class="achievement-card">
+            <div class="achievement-icon">🎓</div>
+            <div class="achievement-info"><b>Первая анкета</b><small>Заполните профиль полностью</small></div>
+          </div>
+          <div class="achievement-card">
+            <div class="achievement-icon">💬</div>
+            <div class="achievement-info"><b>Первый чат</b><small>Напишите первое сообщение</small></div>
+          </div>
+          <div class="achievement-card">
+            <div class="achievement-icon">⭐</div>
+            <div class="achievement-info"><b>Высокий рейтинг</b><small>Получите рейтинг 5.0</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sectionFriends" class="profile-section" style="display:none">
+      <div class="anketa-card">
+        <h3>Друзья (всего <span id="friendsOnline">0</span>)</h3>
+        <div id="friendsList"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ЧАТЫ -->
   <div id="chatsScreen" style="display:none">
-    <h1>Чаты</h1>
     <div id="chatsContainer"></div>
+  </div>
+
+  <!-- ВСТРЕЧИ -->
+  <div id="meetingsScreen" style="display:none">
+    <h1>Встречи</h1>
+    <div id="meetingsContainer">
+      <div class="empty-state"><b>Нет запланированных встреч</b>Назначьте встречу через чат с другом</div>
+    </div>
   </div>
 
   <!-- НАСТРОЙКИ -->
@@ -228,9 +406,57 @@
 
 </div>
 
+<!-- МОДАЛКА ПЛАНИРОВАНИЯ ВСТРЕЧИ -->
+<div id="meetingModal" class="modal-overlay" style="display:none">
+  <div class="meeting-modal">
+    <div class="meeting-modal-header">
+      <h3>Планирование встречи</h3>
+      <button class="meeting-modal-close" onclick="closeMeetingModal()" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="meeting-modal-body">
+      <label class="meeting-label">Дата</label>
+      <input type="date" id="meetingDate" class="meeting-input">
+      <div class="meeting-row-2">
+        <div><label class="meeting-label">Время начала</label><input type="time" id="meetingTimeStart" class="meeting-input"></div>
+        <div><label class="meeting-label">Время окончания</label><input type="time" id="meetingTimeEnd" class="meeting-input"></div>
+      </div>
+      <label class="meeting-label">Формат встречи</label>
+      <div class="meeting-format-row">
+        <label class="meeting-checkbox-label">
+          <input type="checkbox" name="meetingFormat" value="Очно" onchange="onFormatChange()">
+          <span class="meeting-checkbox-custom"></span><span>Очно</span>
+        </label>
+        <label class="meeting-checkbox-label">
+          <input type="checkbox" name="meetingFormat" value="Заочно" onchange="onFormatChange()">
+          <span class="meeting-checkbox-custom"></span><span>Заочно</span>
+        </label>
+      </div>
+      <label class="meeting-label">Место встречи</label>
+      <input type="text" id="meetingPlace" class="meeting-input" placeholder="Адрес или ссылка на встречу">
+      <label class="meeting-checkbox-label meeting-checkbox-row">
+        <input type="checkbox" id="meetingPlaceAgree">
+        <span class="meeting-checkbox-custom"></span><span>Согласен с выбором места</span>
+      </label>
+      <label class="meeting-checkbox-label meeting-checkbox-row">
+        <input type="checkbox" id="meetingParentsAgree">
+        <span class="meeting-checkbox-custom"></span><span>Законные представители или Классные руководители ознакомленные со встречей</span>
+      </label>
+      <label class="meeting-label">Заметки пользователя</label>
+      <textarea id="meetingNote" class="meeting-input meeting-textarea" rows="3" placeholder="Напишите, что важно учесть"></textarea>
+      <div id="meetingMsg" class="msg-error"></div>
+    </div>
+    <button class="meeting-submit-btn" onclick="sendMeetingRequest()">Запланировать</button>
+  </div>
+</div>
+
+<!-- НАВИГАЦИЯ -->
 <nav class="bottom-nav" id="bottomNav" style="display:none">
   <button onclick="showScreen('main')" id="navMain" class="nav-btn">Главная</button>
-  <button onclick="showScreen('anketa')" id="navAnketa" class="nav-btn">Анкета</button>
+  <button onclick="showScreen('profile')" id="navProfile" class="nav-btn">Профиль</button>
   <button onclick="showScreen('chats')" id="navChats" class="nav-btn">Чаты <span id="unreadBadge"></span></button>
   <button onclick="showScreen('settings')" id="navSettings" class="nav-btn">Настройки</button>
 </nav>
@@ -238,12 +464,25 @@
 <script>
 const DB_KEY = "users_db";
 const SESSION_KEY = "current_user_email";
-const SAFETY_KEY = "safety_accepted";
 const API_URL = "http://localhost:5000";
 
 let socket = null;
 let currentUserEmail = null;
-let messageCache = {}; // Локальный кэш сообщений
+let messageCache = {};
+let currentChatEmail = null;
+let serverAvailable = true;
+
+// ===== НОРМАЛИЗАЦИЯ СООБЩЕНИЯ (унифицирует форматы от сервера и WebSocket) =====
+function normalizeMessage(msg) {
+  return {
+    from_email: msg.from_email || msg.from,
+    to_email: msg.to_email || msg.to,
+    text: msg.text,
+    time: msg.created_at || msg.time,
+    type: msg.type || (msg.text && msg.text.includes('📅') ? 'meeting_request' : 'text'),
+    id: msg.id || (msg.from + '_' + msg.time)
+  };
+}
 
 function loadDB() { try { return JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch(e) { return []; } }
 function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
@@ -257,27 +496,78 @@ async function sha256(text) {
 const SUBJECTS = ["Математика","Информатика","Физика","Русский язык","Английский язык","Химия","Биология","История","Обществознание","Литература","География","Дизайн"];
 const DISTRICTS = ["г. Якутск","Абыйский улус","Алданский район","Аллаиховский улус","Амгинский улус","Анабарский улус","Булунский улус","Верхневилюйский улус","Верхнеколымский улус","Вилюйский улус","Горный улус","Жиганский улус","Кобяйский улус","Ленский район","Мегино-Кангаласский улус","Мирнинский район","Момский улус","Намский улус","Нерюнгринский район","Нюрбинский район","Олёкминский район","Оленёкский улус","Оймяконский улус","Сунтарский улус","Таттинский улус","Томпонский улус","Усть-Алданский улус","Усть-Майский улус","Усть-Янский улус","Хангаласский улус","Чурапчинский улус","Эвено-Бытантайский улус"];
 
-// ===== ПАМЯТКА =====
-function acceptSafetyRules() {
-  localStorage.setItem(SAFETY_KEY, 'true');
-  showScreen('login');
+// ===== СТАТУС СЕРВЕРА =====
+function showServerStatus(ok) {
+  const el = document.getElementById('serverStatus');
+  serverAvailable = ok;
+  if (ok) {
+    el.className = 'server-status ok';
+    el.textContent = '🟢 Сервер подключён';
+    setTimeout(() => { el.style.display = 'none'; }, 2000);
+  } else {
+    el.className = 'server-status error';
+    el.textContent = '🔴 Сервер недоступен — сообщения сохраняются локально';
+    el.style.display = 'block';
+  }
 }
 
-// ===== SOCKET.IO =====
+function acceptSafetyRules() {
+  document.getElementById('safetyScreen').style.display = 'none';
+  const se = localStorage.getItem(SESSION_KEY);
+  if (se && loadDB().find(u => u.email === se)) {
+    connectSocket(se);
+    loadMessageCache();
+    updateUnreadBadge();
+    showScreen("main");
+  } else showScreen('login');
+}
+
+// ===== WEBSOCKET С НОРМАЛИЗАЦИЕЙ =====
 function connectSocket(email) {
   if (socket) socket.disconnect();
   currentUserEmail = email;
-  socket = io(API_URL, { query: { email } });
-  socket.on('new_message', (msg) => {
-    // Сохраняем в кэш
-    const key = [msg.from, msg.to].sort().join('_');
-    if (!messageCache[key]) messageCache[key] = [];
-    messageCache[key].push(msg);
-    saveMessageCache();
+  
+  socket = io(API_URL, { 
+    query: { email },
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000
+  });
+  
+  socket.on('connect', () => {
+    console.log('✅ WebSocket подключён');
+    showServerStatus(true);
+  });
+  
+  socket.on('disconnect', () => {
+    console.log('❌ WebSocket отключён');
+    showServerStatus(false);
+  });
+  
+  socket.on('connect_error', () => {
+    showServerStatus(false);
+  });
+  
+  socket.on('new_message', (rawMsg) => {
+    // Нормализуем формат
+    const msg = normalizeMessage(rawMsg);
     
-    // Если открыт чат с отправителем — добавляем сразу
+    // Сохраняем в кэш ПОЛУЧАТЕЛЯ (это важно!)
+    const key = [msg.from_email, msg.to_email].sort().join('_');
+    if (!messageCache[key]) messageCache[key] = [];
+    
+    // Проверяем дубликаты по ID или (from+time)
+    const isDuplicate = messageCache[key].some(m => 
+      m.id === msg.id || (m.from_email === msg.from_email && m.time === msg.time)
+    );
+    if (!isDuplicate) {
+      messageCache[key].push(msg);
+      saveMessageCache();
+    }
+    
+    // Если открыт чат с отправителем — показываем сразу
     const chatWith = document.getElementById('chatWith');
-    if (chatWith && chatWith.dataset.email === msg.from) {
+    if (chatWith && chatWith.dataset.email === msg.from_email) {
       appendMessage(msg, false);
     } else {
       updateUnreadBadge();
@@ -286,7 +576,9 @@ function connectSocket(email) {
 }
 
 function saveMessageCache() {
-  localStorage.setItem('message_cache_' + currentUserEmail, JSON.stringify(messageCache));
+  if (currentUserEmail) {
+    localStorage.setItem('message_cache_' + currentUserEmail, JSON.stringify(messageCache));
+  }
 }
 
 function loadMessageCache() {
@@ -301,18 +593,23 @@ async function updateUnreadBadge() {
     const data = await res.json();
     const badge = document.getElementById('unreadBadge');
     if (badge) badge.textContent = data.count > 0 ? ` (${data.count})` : '';
-  } catch(e) { console.log('Сервер недоступен'); }
+    showServerStatus(true);
+  } catch(e) { 
+    showServerStatus(false);
+  }
 }
 
-// ===== НАВИГАЦИЯ =====
 function showScreen(name) {
-  const allScreens = ['safetyScreen','loginScreen','registerScreen','anketaStep1','anketaStep2','anketaStep3','anketaStep4','mainScreen','viewProfileScreen','chatsScreen','settingsScreen'];
+  const allScreens = ['safetyScreen','loginScreen','registerScreen','mainScreen','viewProfileScreen','profileScreen','chatsScreen','meetingsScreen','settingsScreen'];
   allScreens.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
 
-  if (name === 'anketa') {
+  if (name === 'profile') {
     if (!getCurrentUser()) { showScreen('login'); return; }
-    document.getElementById('anketaStep1').style.display = 'block';
-    openAnketa();
+    document.getElementById('profileScreen').style.display = 'block';
+    openProfile();
+  } else if (name === 'chats') {
+    document.getElementById('chatsScreen').style.display = 'flex';
+    renderChats();
   } else {
     const el = document.getElementById(name + 'Screen');
     if (el) el.style.display = 'block';
@@ -321,10 +618,10 @@ function showScreen(name) {
   const nav = document.getElementById('bottomNav');
   nav.style.display = getCurrentUser() ? 'flex' : 'none';
 
-  ['navMain','navAnketa','navChats','navSettings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+  ['navMain','navProfile','navChats','navSettings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
   if (name === 'main') document.getElementById('navMain').classList.add('active');
-  if (name === 'anketa') document.getElementById('navAnketa').classList.add('active');
-  if (name === 'chats') { document.getElementById('navChats').classList.add('active'); renderChats(); }
+  if (name === 'profile') document.getElementById('navProfile').classList.add('active');
+  if (name === 'chats') document.getElementById('navChats').classList.add('active');
   if (name === 'settings') document.getElementById('navSettings').classList.add('active');
 
   if (name === 'main') {
@@ -339,36 +636,37 @@ function showScreen(name) {
   }
 }
 
-// ===== ЧАТЫ (С ДВОЙНЫМ ХРАНЕНИЕМ) =====
-function getChatList() {
+function showProfileSection(section) {
+  ['myData','achievements','friends'].forEach(s => {
+    document.getElementById('section' + s.charAt(0).toUpperCase() + s.slice(1)).style.display = 'none';
+    document.getElementById('tab' + s.charAt(0).toUpperCase() + s.slice(1)).classList.remove('active');
+  });
+  document.getElementById('section' + section.charAt(0).toUpperCase() + section.slice(1)).style.display = 'block';
+  document.getElementById('tab' + section.charAt(0).toUpperCase() + section.slice(1)).classList.add('active');
+  if (section === 'myData') openAnketa();
+  else if (section === 'friends') renderFriends();
+}
+
+function openProfile() {
   const user = getCurrentUser();
-  if (!user) return [];
-  return Array.isArray(user.chatList) ? user.chatList : [];
+  if (!user) { showScreen('login'); return; }
+  const p = user.profile || {};
+  const name = p.name || user.login;
+  const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+  document.getElementById('profileAvatar').textContent = initials;
+  document.getElementById('profileName').textContent = name;
+  document.getElementById('profileStatus').textContent = p.grade ? `Школьник ${p.grade} класс` : 'Школьник';
+  document.getElementById('profileRating').textContent = p.rating || '—';
+  showProfileSection('myData');
 }
 
-function isInChats(email) { return getChatList().includes(email); }
-
-function toggleChat(email) {
-  const db = loadDB();
-  const idx = db.findIndex(u => u.email === getCurrentUser().email);
-  if (idx === -1) return;
-  if (!Array.isArray(db[idx].chatList)) db[idx].chatList = [];
-  const pos = db[idx].chatList.indexOf(email);
-  if (pos === -1) { db[idx].chatList.push(email); alert('Добавлен в чаты'); }
-  else { db[idx].chatList.splice(pos, 1); alert('Удалён из чатов'); }
-  saveDB(db);
-  const viewScreen = document.getElementById('viewProfileScreen');
-  if (viewScreen.style.display !== 'none') viewUserProfile(email);
-  const chatsScreen = document.getElementById('chatsScreen');
-  if (chatsScreen.style.display !== 'none') renderChats();
-}
-
-function renderChats() {
-  const container = document.getElementById('chatsContainer');
+function renderFriends() {
+  const container = document.getElementById('friendsList');
   const chatEmails = getChatList();
   const db = loadDB();
+  document.getElementById('friendsOnline').textContent = chatEmails.length;
   if (chatEmails.length === 0) {
-    container.innerHTML = `<div class="empty-state"><b>Список чатов пуст</b>Добавьте пользователей через профиль.</div>`;
+    container.innerHTML = '<p style="text-align:center;color:var(--text-muted);">Список друзей пуст</p>';
     return;
   }
   container.innerHTML = '';
@@ -377,163 +675,13 @@ function renderChats() {
     if (!user) return;
     const p = user.profile || {};
     const name = p.name || user.login;
-    const card = document.createElement('div');
-    card.className = 'chat-card';
-    card.style.cursor = 'pointer';
-    card.onclick = () => openChatWindow(email, name);
-    card.innerHTML = `
-      <div class="chat-info"><b>${escapeHtml(name)}</b><small>${escapeHtml(p.school || p.district || '')}</small></div>
-      <button class="btn btn-secondary" onclick="event.stopPropagation(); removeChat('${email}')">Удалить</button>
-    `;
-    container.appendChild(card);
+    const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    const friendCard = document.createElement('div');
+    friendCard.className = 'friend-card';
+    friendCard.onclick = () => openChatWindow(email, name);
+    friendCard.innerHTML = `<div class="friend-avatar">${initials}</div><div class="friend-info"><b>${escapeHtml(name)}</b><small>${escapeHtml(p.school || p.district || '')}</small></div>`;
+    container.appendChild(friendCard);
   });
-}
-
-function removeChat(email) { toggleChat(email); renderChats(); }
-
-async function openChatWindow(email, name) {
-  const container = document.getElementById('chatsContainer');
-  container.innerHTML = `
-    <button class="btn btn-secondary" onclick="renderChats()">← Назад</button>
-    <h3 style="margin:16px 0 8px;">${escapeHtml(name)}</h3>
-    <div id="chatMessages" style="max-height:400px; overflow-y:auto; background:var(--primary-light); padding:16px; border-radius:12px; margin-bottom:12px; display:flex; flex-direction:column;"></div>
-    <div style="display:flex; gap:8px;">
-      <input type="text" id="chatInput" placeholder="Введите сообщение..." style="flex:1; padding:10px; border:1.5px solid var(--border); border-radius:10px;">
-      <button class="btn" onclick="sendCurrentMessage('${email}')">Отправить</button>
-    </div>
-  `;
-  const chatWith = document.createElement('div');
-  chatWith.id = 'chatWith';
-  chatWith.dataset.email = email;
-  chatWith.style.display = 'none';
-  container.appendChild(chatWith);
-
-  // Загружаем историю: сначала с сервера, потом из кэша
-  const key = [currentUserEmail, email].sort().join('_');
-  let msgs = [];
-  
-  try {
-    const res = await fetch(`${API_URL}/api/messages/${email}`, { headers: { 'X-User-Email': currentUserEmail } });
-    msgs = await res.json();
-  } catch(e) {
-    console.log('Сервер недоступен, используем локальный кэш');
-  }
-  
-  // Добавляем сообщения из локального кэша, которых нет на сервере
-  if (messageCache[key]) {
-    messageCache[key].forEach(m => {
-      if (!msgs.find(x => x.text === m.text && x.time === m.time)) {
-        msgs.push(m);
-      }
-    });
-  }
-  
-  // Сортируем по времени
-  msgs.sort((a, b) => new Date(a.time) - new Date(b.time));
-  
-  const box = document.getElementById('chatMessages');
-  msgs.forEach(m => appendMessage(m, m.from_email === currentUserEmail));
-  box.scrollTop = box.scrollHeight;
-
-  document.getElementById('chatInput').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') sendCurrentMessage(email);
-  });
-}
-
-function appendMessage(msg, isMine) {
-  const box = document.getElementById('chatMessages');
-  if (!box) return;
-  const div = document.createElement('div');
-  div.style.cssText = `margin:6px 0; padding:10px 14px; border-radius:14px; max-width:75%; 
-    background:${isMine ? 'var(--primary)' : '#fff'}; 
-    color:${isMine ? '#fff' : 'var(--text)'};
-    align-self:${isMine ? 'flex-end' : 'flex-start'};
-    box-shadow:0 2px 4px rgba(0,0,0,0.05); word-wrap:break-word;`;
-  div.innerHTML = `<div>${escapeHtml(msg.text)}</div><small style="opacity:0.7; font-size:11px; display:block; margin-top:4px;">${new Date(msg.time).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</small>`;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-}
-
-async function sendCurrentMessage(toEmail) {
-  const input = document.getElementById('chatInput');
-  const text = input.value.trim();
-  if (!text) return;
-  const msg = { from: currentUserEmail, to: toEmail, text, time: new Date().toISOString() };
-  
-  // Сразу показываем в интерфейсе
-  appendMessage(msg, true);
-  input.value = '';
-  
-  // Сохраняем в кэш
-  const key = [currentUserEmail, toEmail].sort().join('_');
-  if (!messageCache[key]) messageCache[key] = [];
-  messageCache[key].push(msg);
-  saveMessageCache();
-  
-  // Пытаемся отправить на сервер
-  try {
-    await fetch(`${API_URL}/api/messages`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from_email: currentUserEmail, to_email: toEmail, text })
-    });
-  } catch(e) {
-    console.log('Сообщение сохранено локально, сервер недоступен');
-  }
-}
-
-// ===== ФИЛЬТРЫ =====
-function toggleFilters() { document.getElementById('filtersBody').classList.toggle('open'); }
-
-function applyFilters() {
-  const container = document.getElementById("mainUsersContainer");
-  const db = loadDB();
-  const cur = getCurrentUser();
-  if (!cur) { container.innerHTML = "<p>Сессия не активна.</p>"; return; }
-
-  const subject = (document.getElementById('filterSubject').value || '').trim().toLowerCase();
-  const grade = document.getElementById('filterGrade').value;
-  const minRating = parseFloat(document.getElementById('filterRating').value);
-  const school = (document.getElementById('filterSchool').value || '').trim().toLowerCase();
-  const format = (document.getElementById('filterFormat').value || '').trim().toLowerCase();
-  const search = (document.getElementById('searchInput').value || '').toLowerCase();
-
-  let list = db.filter(u => u.email !== cur.email);
-  if (subject) list = list.filter(u => { const p = u.profile || {}; return ((p.canTeach||[]).join(' ')+(p.wantLearn||[]).join(' ')+(p.canHelpDetails||'')+(p.needHelpDetails||'')).toLowerCase().includes(subject); });
-  if (grade) list = list.filter(u => String(u.profile?.grade) === grade);
-  if (!isNaN(minRating)) list = list.filter(u => (u.profile?.rating || 0) >= minRating);
-  if (school) list = list.filter(u => (u.profile?.school || '').toLowerCase().includes(school));
-  if (format) list = list.filter(u => (u.profile?.format || '').toLowerCase().includes(format));
-  if (search) list = list.filter(u => { const p = u.profile || {}; return [u.login, p.name, p.school, ...(p.canTeach||[]), ...(p.wantLearn||[])].join(' ').toLowerCase().includes(search); });
-
-  const totalStudents = db.filter(u => u.isStudent).length;
-  document.getElementById('filtersCount').textContent = `Найдено: ${list.length} из ${totalStudents}`;
-
-  if (list.length === 0) { container.innerHTML = "<p>Никого не найдено.</p>"; return; }
-  container.innerHTML = "";
-  list.forEach(user => {
-    const card = document.createElement("div"); card.className = "user-card"; card.onclick = () => viewUserProfile(user.email);
-    const p = user.profile || {}; const name = p.name || user.login;
-    let c = `<b>${escapeHtml(name)}</b>`;
-    if (user.isStudent) {
-      c += `<br>Рейтинг: ${p.rating || '—'}/5.0`;
-      if (p.grade) c += `<br>${p.grade} класс`;
-      if (p.school) c += `<br>${escapeHtml(p.school)}`;
-      if (p.format) c += `<br>${escapeHtml(p.format)}`;
-      if (p.canTeach?.length) c += `<br><br><b>Могу:</b> ${p.canTeach.join(', ')}`;
-      if (p.wantLearn?.length) c += `<br><b>Нужно:</b> ${p.wantLearn.join(', ')}`;
-    } else {
-      c += `<br>${escapeHtml(p.district || '—')}`;
-      if (p.canTeach) c += `<br>${p.canTeach.join(', ')}`;
-    }
-    c += `<br><small>Нажмите для просмотра</small>`;
-    card.innerHTML = c; container.appendChild(card);
-  });
-}
-
-function clearFilters() {
-  ['filterSubject','filterGrade','filterRating','filterSchool','filterFormat','searchInput'].forEach(id => document.getElementById(id).value = '');
-  applyFilters();
 }
 
 function nextAnketaStep(step) {
@@ -563,12 +711,13 @@ function openAnketa() {
   if (p.format) { const r = document.querySelector(`input[name="pfFormat"][value="${p.format}"]`); if (r) r.checked = true; }
   generateCheckboxes('canTeachCheckboxes', 'canTeach', 3, p.canTeach || []);
   generateCheckboxes('wantLearnCheckboxes', 'wantLearn', 2, p.wantLearn || []);
+  ['anketaStep1','anketaStep2','anketaStep3','anketaStep4'].forEach(s => document.getElementById(s).style.display = 'none');
+  document.getElementById('anketaStep1').style.display = 'block';
 }
 
 function finishAnketa() {
   if (getCheckedValues('wantLearnCheckboxes').length > 2) { alert('Не более 2 предметов'); return; }
-  saveAnketa();
-  showScreen('main');
+  saveAnketa(); showScreen('main');
 }
 
 async function saveAnketa() {
@@ -596,11 +745,563 @@ async function saveAnketa() {
   alert('Анкета сохранена!');
 }
 
+// ===== ПОДСЧЁТ БАЛЛОВ СОВМЕСТИМОСТИ =====
+function calculateCompatibility(current, other) {
+  let score = 0;
+  const cp = current.profile || {};
+  const op = other.profile || {};
+  const currentWant = (cp.wantLearn || []).map(s => s.toLowerCase());
+  const currentCan  = (cp.canTeach  || []).map(s => s.toLowerCase());
+  const otherWant   = (op.wantLearn || []).map(s => s.toLowerCase());
+  const otherCan    = (op.canTeach  || []).map(s => s.toLowerCase());
+
+  const otherCanHelpMe = otherCan.some(s => currentWant.some(w => w.includes(s) || s.includes(w)));
+  if (otherCanHelpMe) score += 40;
+
+  const iCanHelpOther = currentCan.some(s => otherWant.some(w => w.includes(s) || s.includes(w)));
+  if (iCanHelpOther) score += 30;
+
+  if (cp.grade && op.grade) {
+    const diff = Math.abs(parseInt(cp.grade) - parseInt(op.grade));
+    if (diff <= 1) score += 15;
+  }
+
+  if (cp.school && op.school && cp.school.toLowerCase() === op.school.toLowerCase()) score += 10;
+  if (op.rating && op.rating > 0) score += 5;
+
+  return score;
+}
+
+function renderUsersList() {
+  const container = document.getElementById("mainUsersContainer");
+  const db = loadDB();
+  const cur = getCurrentUser();
+  if (!cur) { container.innerHTML = "<p>Сессия не активна.</p>"; return; }
+
+  const subject = (document.getElementById('filterSubject').value || '').trim().toLowerCase();
+  const grade = document.getElementById('filterGrade').value;
+  const minRating = parseFloat(document.getElementById('filterRating').value);
+  const school = (document.getElementById('filterSchool').value || '').trim().toLowerCase();
+  const format = (document.getElementById('filterFormat').value || '').trim().toLowerCase();
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+
+  let list = db.filter(u => u.email !== cur.email);
+  list = list.map(u => ({ user: u, score: calculateCompatibility(cur, u) }));
+
+  if (subject) list = list.filter(({user: u}) => {
+    const p = u.profile || {};
+    return ((p.canTeach||[]).join(' ')+(p.wantLearn||[]).join(' ')+(p.canHelpDetails||'')+(p.needHelpDetails||'')).toLowerCase().includes(subject);
+  });
+  if (grade) list = list.filter(({user: u}) => String(u.profile?.grade) === grade);
+  if (!isNaN(minRating)) list = list.filter(({user: u}) => (u.profile?.rating || 0) >= minRating);
+  if (school) list = list.filter(({user: u}) => (u.profile?.school || '').toLowerCase().includes(school));
+  if (format) list = list.filter(({user: u}) => (u.profile?.format || '').toLowerCase().includes(format));
+  if (search) list = list.filter(({user: u}) => {
+    const p = u.profile || {};
+    return [u.login, p.name, p.school, ...(p.canTeach||[]), ...(p.wantLearn||[])].join(' ').toLowerCase().includes(search);
+  });
+
+  list.sort((a, b) => b.score - a.score);
+
+  const totalStudents = db.filter(u => u.isStudent).length;
+  document.getElementById('filtersCount').textContent = `Найдено: ${list.length} из ${totalStudents}`;
+
+  if (list.length === 0) { container.innerHTML = "<p>Никого не найдено.</p>"; return; }
+  container.innerHTML = "";
+
+  list.forEach(({user, score}) => {
+    const p = user.profile || {};
+    const name = p.name || user.login;
+    const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    const rating = p.rating || 0;
+
+    let metaHtml = '';
+    if (p.school && p.grade) metaHtml += `<div class="user-meta-item"><span class="icon">🏫</span>${escapeHtml(p.school)}, ${p.grade} класс</div>`;
+    else if (p.school) metaHtml += `<div class="user-meta-item"><span class="icon">🏫</span>${escapeHtml(p.school)}</div>`;
+    else if (p.grade) metaHtml += `<div class="user-meta-item"><span class="icon">🎓</span>${p.grade} класс</div>`;
+    if (p.format) metaHtml += `<div class="user-meta-item"><span class="icon">💻</span>${escapeHtml(p.format)}</div>`;
+    if (p.availableDays) metaHtml += `<div class="user-meta-item"><span class="icon">🕐</span>${escapeHtml(p.availableDays)}</div>`;
+    if (p.language) metaHtml += `<div class="user-meta-item"><span class="icon">🌐</span>${escapeHtml(p.language)}</div>`;
+    if (!metaHtml && p.district) metaHtml = `<div class="user-meta-item"><span class="icon">📍</span>${escapeHtml(p.district)}</div>`;
+
+    let canHelpHtml = '';
+    if (p.canTeach && p.canTeach.length > 0) {
+      const chips = p.canTeach.map(s => {
+        const topic = (p.canHelpDetails || '').split('; ').find(x => x.startsWith(s + ':'));
+        const topicText = topic ? topic.split(': ')[1] : '';
+        return `<span class="chip">${escapeHtml(s)}${topicText ? ' (' + escapeHtml(topicText) + ')' : ''}</span>`;
+      }).join('');
+      canHelpHtml = `<div class="user-subjects"><span class="user-subjects-title can-help">Могу помочь:</span><div class="chips-container">${chips}</div></div>`;
+    }
+
+    let needHelpHtml = '';
+    if (p.wantLearn && p.wantLearn.length > 0) {
+      const chips = p.wantLearn.map(s => {
+        const topic = (p.needHelpDetails || '').split('; ').find(x => x.startsWith(s + ':'));
+        const topicText = topic ? topic.split(': ')[1] : '';
+        return `<span class="chip">${escapeHtml(s)}${topicText ? ' (' + escapeHtml(topicText) + ')' : ''}</span>`;
+      }).join('');
+      needHelpHtml = `<div class="user-subjects"><span class="user-subjects-title need-help">Нужна помощь:</span><div class="chips-container">${chips}</div></div>`;
+    }
+
+    let scoreColor = '#8a94a6';
+    if (score >= 70) scoreColor = '#4CAF50';
+    else if (score >= 40) scoreColor = '#2563eb';
+    else if (score >= 15) scoreColor = '#f5a623';
+
+    const card = document.createElement("div");
+    card.className = "user-card";
+    card.onclick = (e) => { if (e.target.closest('.user-card-actions')) return; viewUserProfile(user.email); };
+
+    card.innerHTML = `
+      <div class="user-card-header">
+        <div class="user-avatar">${initials}</div>
+        <div class="user-info">
+          <div class="user-name-row">
+            <h3 class="user-name">${escapeHtml(name)}</h3>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${score > 0 ? `<span class="score-badge" style="background:${scoreColor}">+${score}</span>` : ''}
+              ${rating ? `<span class="user-rating"><span class="star">★</span> ${rating}</span>` : ''}
+            </div>
+          </div>
+          <div class="user-meta">${metaHtml}</div>
+        </div>
+      </div>
+      ${canHelpHtml || needHelpHtml ? '<div class="user-divider"></div>' : ''}
+      ${canHelpHtml}${needHelpHtml}
+      <div class="user-card-actions">
+        <button class="btn btn-dark" onclick="event.stopPropagation(); openChat('${user.email}')">💬 Написать в чат</button>
+        <button class="btn btn-outline" onclick="event.stopPropagation(); toggleChat('${user.email}')">＋ В друзья</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function getChatList() {
+  const user = getCurrentUser();
+  if (!user) return [];
+  return Array.isArray(user.chatList) ? user.chatList : [];
+}
+
+function isInChats(email) { return getChatList().includes(email); }
+
+function toggleChat(email) {
+  const db = loadDB();
+  const idx = db.findIndex(u => u.email === getCurrentUser().email);
+  if (idx === -1) return;
+  if (!Array.isArray(db[idx].chatList)) db[idx].chatList = [];
+  const pos = db[idx].chatList.indexOf(email);
+  if (pos === -1) { db[idx].chatList.push(email); alert('Добавлен в друзья'); }
+  else { db[idx].chatList.splice(pos, 1); alert('Удалён из друзей'); }
+  saveDB(db);
+  const viewScreen = document.getElementById('viewProfileScreen');
+  if (viewScreen.style.display !== 'none') viewUserProfile(email);
+}
+
+function renderChats() {
+  const container = document.getElementById('chatsContainer');
+  const chatEmails = getChatList();
+  const db = loadDB();
+  let html = '<div class="chats-list-scroll"><h1 style="padding:16px 16px 8px;">Чаты</h1>';
+  if (chatEmails.length === 0) {
+    html += '<div class="empty-state" style="padding:40px 20px;"><b>Список друзей пуст</b>Добавьте пользователей через профиль.</div>';
+  } else {
+    chatEmails.forEach(email => {
+      const user = db.find(u => u.email === email);
+      if (!user) return;
+      const p = user.profile || {};
+      const name = p.name || user.login;
+      const initials = name.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+      html += `<div class="chat-list-item" onclick="openChatWindow('${email}','${escapeHtml(name).replace(/'/g,"\\'")}')">
+        <div class="chat-list-avatar">${initials}</div>
+        <div class="chat-list-info"><b>${escapeHtml(name)}</b><small>${escapeHtml(p.school || p.district || '')}</small></div>
+        <button class="btn btn-secondary" onclick="event.stopPropagation(); removeChat('${email}')">Удалить</button>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function removeChat(email) { toggleChat(email); renderChats(); }
+
+// ===== ОТКРЫТИЕ ОКНА ЧАТА С СИНХРОНИЗАЦИЕЙ =====
+async function openChatWindow(email, name) {
+  currentChatEmail = email;
+  const container = document.getElementById('chatsContainer');
+  const initials = name.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+  
+  container.innerHTML = `
+    <div class="chat-header">
+      <button class="chat-back-btn" onclick="renderChats()">‹</button>
+      <div class="chat-header-info">
+        <div class="chat-header-pill">
+          <div class="chat-header-name">${escapeHtml(name)}</div>
+          <div class="chat-header-status">в сети</div>
+        </div>
+      </div>
+      <div class="chat-header-avatar">${initials}</div>
+    </div>
+    <div class="chat-body"><div id="chatMessages"></div></div>
+    <div class="chat-footer">
+      <div class="chat-input-wrap">
+        <input type="text" id="chatInput" placeholder="Сообщение..." onkeypress="if(event.key==='Enter') sendCurrentMessage('${email}')">
+      </div>
+      <button class="meeting-btn" onclick="openMeetingModal()" title="Назначить встречу">📋</button>
+    </div>
+  `;
+  
+  const chatWith = document.createElement('div');
+  chatWith.id = 'chatWith';
+  chatWith.dataset.email = email;
+  chatWith.style.display = 'none';
+  container.appendChild(chatWith);
+
+  // Загружаем сообщения с сервера
+  let msgs = [];
+  try {
+    const res = await fetch(`${API_URL}/api/messages/${email}`, { 
+      headers: { 'X-User-Email': currentUserEmail } 
+    });
+    if (res.ok) {
+      const rawMsgs = await res.json();
+      msgs = rawMsgs.map(normalizeMessage);
+      showServerStatus(true);
+    } else {
+      showServerStatus(false);
+    }
+  } catch(e) {
+    console.log('Сервер недоступен, используем локальный кэш');
+    showServerStatus(false);
+  }
+  
+  // Дополняем из локального кэша (на случай если сервер недоступен)
+  const key = [currentUserEmail, email].sort().join('_');
+  if (messageCache[key]) {
+    messageCache[key].forEach(m => {
+      const normalized = normalizeMessage(m);
+      const isDuplicate = msgs.some(x => 
+        x.id === normalized.id || 
+        (x.from_email === normalized.from_email && x.time === normalized.time)
+      );
+      if (!isDuplicate) msgs.push(normalized);
+    });
+  }
+  
+  // Сортируем по времени
+  msgs.sort((a, b) => new Date(a.time) - new Date(b.time));
+  
+  // Сохраняем объединённый список обратно в кэш (синхронизация)
+  messageCache[key] = msgs;
+  saveMessageCache();
+  
+  // Отображаем
+  const box = document.getElementById('chatMessages');
+  msgs.forEach(m => appendMessage(m, m.from_email === currentUserEmail));
+  box.scrollTop = box.scrollHeight;
+}
+
+// ===== ОТОБРАЖЕНИЕ СООБЩЕНИЙ =====
+function appendMessage(msg, isMine) {
+  const box = document.getElementById('chatMessages');
+  if (!box) return;
+  
+  const div = document.createElement('div');
+  div.className = 'message-row ' + (isMine ? 'mine' : 'theirs');
+  
+  if (msg.type === 'meeting_request' || (msg.text && msg.text.includes('📅'))) {
+    div.className = 'message-row meeting-row ' + (isMine ? 'mine' : 'theirs');
+    const lines = msg.text.split('\n').filter(l => l.trim());
+    let html = '<div class="meeting-card-inner"><div class="meeting-title">📅 Планирование встречи</div>';
+    lines.forEach(line => {
+      if (line.startsWith('📆')) html += `<div class="meeting-line">📆 ${escapeHtml(line.replace('📆 Дата: ',''))}</div>`;
+      else if (line.startsWith('🕐')) html += `<div class="meeting-line">🕐 ${escapeHtml(line.replace('🕐 Время: ',''))}</div>`;
+      else if (line.startsWith('💻')) html += `<div class="meeting-line">💻 ${escapeHtml(line.replace('💻 Формат: ',''))}</div>`;
+      else if (line.startsWith('📍')) html += `<div class="meeting-line meeting-place">📍 ${escapeHtml(line.replace('📍 Место: ',''))}</div>`;
+      else if (line.startsWith('📝')) html += `<div class="meeting-line meeting-note">📝 ${escapeHtml(line.replace('📝 Заметки: ',''))}</div>`;
+      else if (line.startsWith('✅')) html += `<div class="meeting-line meeting-confirm">✅ ${escapeHtml(line.replace('✅ ',''))}</div>`;
+      else if (line.startsWith('Подтвердите')) html += `<div class="meeting-line meeting-confirm">${escapeHtml(line)}</div>`;
+    });
+    html += `<div class="message-time">${formatTime(msg.time)}</div></div>`;
+    div.innerHTML = html;
+  } else {
+    div.innerHTML = `
+      <div class="message-bubble">
+        <div class="message-text">${escapeHtml(msg.text)}</div>
+        <div class="message-time">${formatTime(msg.time)}</div>
+      </div>
+    `;
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function formatTime(timeStr) {
+  try {
+    return new Date(timeStr).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+  } catch(e) {
+    return '';
+  }
+}
+
+// ===== ОТПРАВКА СООБЩЕНИЯ С RETRY =====
+async function sendCurrentMessage(toEmail) {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  const msg = { 
+    from_email: currentUserEmail, 
+    to_email: toEmail, 
+    text, 
+    time: new Date().toISOString(),
+    id: currentUserEmail + '_' + Date.now()
+  };
+  
+  // Сразу показываем у себя
+  appendMessage(msg, true);
+  input.value = '';
+  
+  // Сохраняем в кэш
+  const key = [currentUserEmail, toEmail].sort().join('_');
+  if (!messageCache[key]) messageCache[key] = [];
+  messageCache[key].push(msg);
+  saveMessageCache();
+  
+  // Отправляем на сервер с retry
+  let sent = false;
+  let attempts = 0;
+  while (!sent && attempts < 3) {
+    try {
+      const res = await fetch(`${API_URL}/api/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          from_email: currentUserEmail, 
+          to_email: toEmail, 
+          text 
+        })
+      });
+      if (res.ok) {
+        sent = true;
+        showServerStatus(true);
+      }
+    } catch(e) {
+      attempts++;
+      if (attempts < 3) await new Promise(r => setTimeout(r, 1000 * attempts));
+    }
+  }
+  
+  if (!sent) {
+    showServerStatus(false);
+    console.log('Сообщение сохранено локально, будет отправлено при восстановлении связи');
+  }
+}
+
+// ===== МОДАЛКА ВСТРЕЧИ =====
+function openMeetingModal() {
+  if (!currentChatEmail) return;
+  document.getElementById('meetingDate').value = '';
+  document.getElementById('meetingTimeStart').value = '';
+  document.getElementById('meetingTimeEnd').value = '';
+  document.getElementById('meetingPlace').value = '';
+  document.getElementById('meetingNote').value = '';
+  document.getElementById('meetingPlaceAgree').checked = false;
+  document.getElementById('meetingParentsAgree').checked = false;
+  document.querySelectorAll('input[name="meetingFormat"]').forEach(cb => cb.checked = false);
+  document.getElementById('meetingMsg').textContent = '';
+  document.getElementById('meetingModal').style.display = 'flex';
+}
+
+function closeMeetingModal() { document.getElementById('meetingModal').style.display = 'none'; }
+document.addEventListener('click', (e) => { if (e.target.id === 'meetingModal') closeMeetingModal(); });
+
+function onFormatChange() {
+  const checkboxes = document.querySelectorAll('input[name="meetingFormat"]');
+  const checked = Array.from(checkboxes).filter(cb => cb.checked);
+  if (checked.length > 1) event.target.checked = false;
+}
+
+function sendMeetingRequest() {
+  const date = document.getElementById('meetingDate').value;
+  const startTime = document.getElementById('meetingTimeStart').value;
+  const endTime = document.getElementById('meetingTimeEnd').value;
+  const formatCb = document.querySelector('input[name="meetingFormat"]:checked');
+  const format = formatCb ? formatCb.value : '';
+  const place = document.getElementById('meetingPlace').value.trim();
+  const placeAgree = document.getElementById('meetingPlaceAgree').checked;
+  const parentsAgree = document.getElementById('meetingParentsAgree').checked;
+  const note = document.getElementById('meetingNote').value.trim();
+
+  if (!date) return document.getElementById('meetingMsg').textContent = 'Укажите дату';
+  if (!startTime) return document.getElementById('meetingMsg').textContent = 'Укажите время начала';
+  if (!endTime) return document.getElementById('meetingMsg').textContent = 'Укажите время окончания';
+  if (endTime <= startTime) return document.getElementById('meetingMsg').textContent = 'Конец должен быть позже начала';
+  if (!format) return document.getElementById('meetingMsg').textContent = 'Выберите формат встречи';
+  if (!place) return document.getElementById('meetingMsg').textContent = 'Укажите место встречи';
+  if (!placeAgree) return document.getElementById('meetingMsg').textContent = 'Подтвердите согласие с выбором места';
+  if (!parentsAgree) return document.getElementById('meetingMsg').textContent = 'Подтвердите ознакомление законных представителей';
+  if (!note) return document.getElementById('meetingMsg').textContent = 'Добавьте заметку';
+
+  const dateObj = new Date(date);
+  const dateFormatted = dateObj.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  const meetingText = `📅 ПЛАНИРОВАНИЕ ВСТРЕЧИ\n\n📆 Дата: ${dateFormatted}\n🕐 Время: ${startTime} — ${endTime}\n💻 Формат: ${format}\n📍 Место: ${place}\n📝 Заметки: ${note}\n\n✅ Согласие с местом: подтверждено\n✅ Законные представители ознакомлены\n\nПодтвердите, если вам удобно!`;
+
+  const msg = { 
+    from_email: currentUserEmail, 
+    to_email: currentChatEmail, 
+    text: meetingText, 
+    time: new Date().toISOString(), 
+    type: 'meeting_request',
+    id: currentUserEmail + '_meeting_' + Date.now()
+  };
+
+  appendMessage(msg, true);
+  closeMeetingModal();
+
+  const key = [currentUserEmail, currentChatEmail].sort().join('_');
+  if (!messageCache[key]) messageCache[key] = [];
+  messageCache[key].push(msg);
+  saveMessageCache();
+
+  try {
+    fetch(`${API_URL}/api/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from_email: currentUserEmail, to_email: currentChatEmail, text: meetingText })
+    });
+  } catch(e) {
+    console.log('Сообщение сохранено локально');
+  }
+}
+
+function toggleFilters() { document.getElementById('filtersBody').classList.toggle('open'); }
+
+function applyFilters() {
+  const container = document.getElementById("mainUsersContainer");
+  const db = loadDB();
+  const cur = getCurrentUser();
+  if (!cur) { container.innerHTML = "<p>Сессия не активна.</p>"; return; }
+
+  const subject = (document.getElementById('filterSubject').value || '').trim().toLowerCase();
+  const grade = document.getElementById('filterGrade').value;
+  const minRating = parseFloat(document.getElementById('filterRating').value);
+  const school = (document.getElementById('filterSchool').value || '').trim().toLowerCase();
+  const format = (document.getElementById('filterFormat').value || '').trim().toLowerCase();
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+
+  let list = db.filter(u => u.email !== cur.email);
+  list = list.map(u => ({ user: u, score: calculateCompatibility(cur, u) }));
+
+  if (subject) list = list.filter(({user: u}) => {
+    const p = u.profile || {};
+    return ((p.canTeach||[]).join(' ')+(p.wantLearn||[]).join(' ')+(p.canHelpDetails||'')+(p.needHelpDetails||'')).toLowerCase().includes(subject);
+  });
+  if (grade) list = list.filter(({user: u}) => String(u.profile?.grade) === grade);
+  if (!isNaN(minRating)) list = list.filter(({user: u}) => (u.profile?.rating || 0) >= minRating);
+  if (school) list = list.filter(({user: u}) => (u.profile?.school || '').toLowerCase().includes(school));
+  if (format) list = list.filter(({user: u}) => (u.profile?.format || '').toLowerCase().includes(format));
+  if (search) list = list.filter(({user: u}) => {
+    const p = u.profile || {};
+    return [u.login, p.name, p.school, ...(p.canTeach||[]), ...(p.wantLearn||[])].join(' ').toLowerCase().includes(search);
+  });
+
+  list.sort((a, b) => b.score - a.score);
+
+  const totalStudents = db.filter(u => u.isStudent).length;
+  document.getElementById('filtersCount').textContent = `Найдено: ${list.length} из ${totalStudents}`;
+
+  if (list.length === 0) { container.innerHTML = "<p>Никого не найдено.</p>"; return; }
+  container.innerHTML = "";
+  list.forEach(({user, score}) => {
+    const p = user.profile || {};
+    const name = p.name || user.login;
+    const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    const rating = p.rating || 0;
+
+    let metaHtml = '';
+    if (p.school && p.grade) metaHtml += `<div class="user-meta-item"><span class="icon">🏫</span>${escapeHtml(p.school)}, ${p.grade} класс</div>`;
+    else if (p.school) metaHtml += `<div class="user-meta-item"><span class="icon">🏫</span>${escapeHtml(p.school)}</div>`;
+    else if (p.grade) metaHtml += `<div class="user-meta-item"><span class="icon">🎓</span>${p.grade} класс</div>`;
+    if (p.format) metaHtml += `<div class="user-meta-item"><span class="icon">💻</span>${escapeHtml(p.format)}</div>`;
+    if (p.availableDays) metaHtml += `<div class="user-meta-item"><span class="icon">🕐</span>${escapeHtml(p.availableDays)}</div>`;
+    if (p.language) metaHtml += `<div class="user-meta-item"><span class="icon">🌐</span>${escapeHtml(p.language)}</div>`;
+    if (!metaHtml && p.district) metaHtml = `<div class="user-meta-item"><span class="icon">📍</span>${escapeHtml(p.district)}</div>`;
+
+    let canHelpHtml = '';
+    if (p.canTeach && p.canTeach.length > 0) {
+      const chips = p.canTeach.map(s => {
+        const topic = (p.canHelpDetails || '').split('; ').find(x => x.startsWith(s + ':'));
+        const topicText = topic ? topic.split(': ')[1] : '';
+        return `<span class="chip">${escapeHtml(s)}${topicText ? ' (' + escapeHtml(topicText) + ')' : ''}</span>`;
+      }).join('');
+      canHelpHtml = `<div class="user-subjects"><span class="user-subjects-title can-help">Могу помочь:</span><div class="chips-container">${chips}</div></div>`;
+    }
+    let needHelpHtml = '';
+    if (p.wantLearn && p.wantLearn.length > 0) {
+      const chips = p.wantLearn.map(s => {
+        const topic = (p.needHelpDetails || '').split('; ').find(x => x.startsWith(s + ':'));
+        const topicText = topic ? topic.split(': ')[1] : '';
+        return `<span class="chip">${escapeHtml(s)}${topicText ? ' (' + escapeHtml(topicText) + ')' : ''}</span>`;
+      }).join('');
+      needHelpHtml = `<div class="user-subjects"><span class="user-subjects-title need-help">Нужна помощь:</span><div class="chips-container">${chips}</div></div>`;
+    }
+
+    let scoreColor = '#8a94a6';
+    if (score >= 70) scoreColor = '#4CAF50';
+    else if (score >= 40) scoreColor = '#2563eb';
+    else if (score >= 15) scoreColor = '#f5a623';
+
+    const card = document.createElement("div");
+    card.className = "user-card";
+    card.onclick = (e) => { if (e.target.closest('.user-card-actions')) return; viewUserProfile(user.email); };
+    card.innerHTML = `
+      <div class="user-card-header">
+        <div class="user-avatar">${initials}</div>
+        <div class="user-info">
+          <div class="user-name-row">
+            <h3 class="user-name">${escapeHtml(name)}</h3>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${score > 0 ? `<span class="score-badge" style="background:${scoreColor}">+${score}</span>` : ''}
+              ${rating ? `<span class="user-rating"><span class="star">★</span> ${rating}</span>` : ''}
+            </div>
+          </div>
+          <div class="user-meta">${metaHtml}</div>
+        </div>
+      </div>
+      ${canHelpHtml || needHelpHtml ? '<div class="user-divider"></div>' : ''}
+      ${canHelpHtml}${needHelpHtml}
+      <div class="user-card-actions">
+        <button class="btn btn-dark" onclick="event.stopPropagation(); openChat('${user.email}')">💬 Написать в чат</button>
+        <button class="btn btn-outline" onclick="event.stopPropagation(); toggleChat('${user.email}')">＋ В друзья</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function clearFilters() {
+  ['filterSubject','filterGrade','filterRating','filterSchool','filterFormat','searchInput'].forEach(id => document.getElementById(id).value = '');
+  applyFilters();
+}
+
 function setMsg(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
 function escapeHtml(s) { if (!s) return ""; return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function fillDistrictsSelect() { const s = document.getElementById("pfDistrict"); DISTRICTS.forEach(d => { const o = document.createElement("option"); o.value = d; o.textContent = d; s.appendChild(o); }); }
-function generateCheckboxes(id, prefix, max, sel = []) { const c = document.getElementById(id); c.innerHTML = ""; SUBJECTS.forEach((s, i) => { const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" id="${prefix}_${i}" value="${s}" ${sel.includes(s)?"checked":""} onchange="limitCheckboxes('${id}',${max})"> ${s}`; c.appendChild(l); }); }
-function limitCheckboxes(id, max) { const cb = document.querySelectorAll(`#${id} input[type="checkbox"]`); if (Array.from(cb).filter(x => x.checked).length > max) { event.target.checked = false; alert(`Не более ${max}`); } }
+function generateCheckboxes(id, prefix, max, sel = []) {
+  const c = document.getElementById(id); c.innerHTML = "";
+  SUBJECTS.forEach((s, i) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" id="${prefix}_${i}" value="${s}" ${sel.includes(s)?"checked":""} onchange="limitCheckboxes('${id}',${max})"> ${s}`;
+    c.appendChild(l);
+  });
+}
+function limitCheckboxes(id, max) {
+  const cb = document.querySelectorAll(`#${id} input[type="checkbox"]`);
+  if (Array.from(cb).filter(x => x.checked).length > max) { event.target.checked = false; alert(`Не более ${max}`); }
+}
 function getCheckedValues(id) { return Array.from(document.querySelectorAll(`#${id} input[type="checkbox"]:checked`)).map(cb => cb.value); }
 function getRadioValue(name) { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : ""; }
 
@@ -612,22 +1313,15 @@ async function doRegister() {
   if (!login || !email || !password) return setMsg("regMsg", "Заполните все поля");
   if (password.length < 6) return setMsg("regMsg", "Пароль минимум 6 символов");
   if (!privacy) return setMsg("regMsg", "Примите политику");
-
   const db = loadDB();
   if (db.some(u => u.login === login)) return setMsg("regMsg", "Логин занят");
   if (db.some(u => u.email === email)) return setMsg("regMsg", "Email занят");
   const hash = await sha256(password);
   db.push({ id: Date.now(), login, email, password_hash: hash, privacy_accepted: true, created_at: new Date().toISOString(), profile: {}, isStudent: false, messages: [], chatList: [] });
   saveDB(db);
-
   try {
-    await fetch(`${API_URL}/api/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ login, email, password })
-    });
+    await fetch(`${API_URL}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, email, password }) });
   } catch(e) { console.log('Сервер недоступен, регистрация только локальная'); }
-
   setMsg("regMsg", "Успешно! Теперь войдите");
   setTimeout(() => showScreen("login"), 1000);
 }
@@ -636,16 +1330,11 @@ async function doLogin() {
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const password = document.getElementById("loginPassword").value;
   if (!email || !password) return setMsg("loginMsg", "Заполните все поля");
-
   const hash = await sha256(password);
   const user = loadDB().find(u => u.email === email && u.password_hash === hash);
   if (!user) return setMsg("loginMsg", "Неверный email или пароль");
-
   localStorage.setItem(SESSION_KEY, email);
-  connectSocket(email);
-  loadMessageCache();
-  updateUnreadBadge();
-  showScreen("main");
+  showScreen('safety');
 }
 
 function logout() {
@@ -703,44 +1392,109 @@ function viewUserProfile(email) {
   const user = loadDB().find(u => u.email === email); if (!user) return;
   const p = user.profile || {};
   showScreen("viewProfile");
-  let html = `<h3>${escapeHtml(p.name || user.login)}</h3>`;
+  const name = p.name || user.login;
+  const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+  const rating = p.rating || 0;
+
+  let html = `<div class="user-card" style="cursor:default;">
+    <div class="user-card-header">
+      <div class="user-avatar" style="width:80px;height:80px;font-size:32px;">${initials}</div>
+      <div class="user-info">
+        <div class="user-name-row">
+          <h2 class="user-name" style="font-size:22px;">${escapeHtml(name)}</h2>
+          ${rating ? `<span class="user-rating"><span class="star">★</span> ${rating}</span>` : ''}
+        </div>
+        <div class="user-meta" style="font-size:14px;">`;
+
   if (user.isStudent) {
-    if (p.rating) html += `<p>Рейтинг: ${p.rating}/5.0</p>`;
-    if (p.grade) html += `<p>Класс: ${p.grade}</p>`;
-    if (p.school) html += `<p>Школа: ${escapeHtml(p.school)}</p>`;
-    if (p.format) html += `<p>Формат: ${escapeHtml(p.format)}</p>`;
-    if (p.availableDays) html += `<p>Дни: ${escapeHtml(p.availableDays)}</p>`;
-    if (p.canTeach?.length) { html += `<h4>Могу помочь:</h4><ul>`; p.canTeach.forEach(s => { const t = (p.canHelpDetails||'').split('; ').find(x => x.startsWith(s+':')); html += `<li><b>${escapeHtml(s)}</b>${t?' — '+escapeHtml(t.split(': ')[1]):''}</li>`; }); html += `</ul>`; }
-    if (p.wantLearn?.length) { html += `<h4>Нужна помощь:</h4><ul>`; p.wantLearn.forEach(s => { const t = (p.needHelpDetails||'').split('; ').find(x => x.startsWith(s+':')); html += `<li><b>${escapeHtml(s)}</b>${t?' — '+escapeHtml(t.split(': ')[1]):''}</li>`; }); html += `</ul>`; }
+    if (p.school && p.grade) html += `<div class="user-meta-item"><span class="icon">🏫</span>${escapeHtml(p.school)}, ${p.grade} класс</div>`;
+    if (p.format) html += `<div class="user-meta-item"><span class="icon">💻</span>${escapeHtml(p.format)}</div>`;
+    if (p.availableDays) html += `<div class="user-meta-item"><span class="icon">🕐</span>${escapeHtml(p.availableDays)}</div>`;
+    if (p.language) html += `<div class="user-meta-item"><span class="icon">🌐</span>${escapeHtml(p.language)}</div>`;
   } else {
-    [["Имя",p.name],["Фамилия",p.surname],["Возраст",p.age],["Район",p.district],["Телефон",p.phone],["О себе",p.about],["Пол",p.gender],["Школа",p.school],["Язык",p.language],["Формат",p.format]].filter(([,v])=>v).forEach(([k,v])=>{ html += `<p><b>${k}:</b> ${escapeHtml(String(v))}</p>`; });
+    if (p.age) html += `<div class="user-meta-item"><span class="icon">🎂</span>${p.age} лет</div>`;
+    if (p.district) html += `<div class="user-meta-item"><span class="icon">📍</span>${escapeHtml(p.district)}</div>`;
+    if (p.phone) html += `<div class="user-meta-item"><span class="icon">📞</span>${escapeHtml(p.phone)}</div>`;
+    if (p.school) html += `<div class="user-meta-item"><span class="icon">🏫</span>${escapeHtml(p.school)}</div>`;
+    if (p.format) html += `<div class="user-meta-item"><span class="icon">💻</span>${escapeHtml(p.format)}</div>`;
+    if (p.language) html += `<div class="user-meta-item"><span class="icon">🌐</span>${escapeHtml(p.language)}</div>`;
   }
+  html += `</div></div></div>`;
+
+  if (!user.isStudent) {
+    html += `<div class="user-divider"></div>`;
+    [["Имя", p.name], ["Фамилия", p.surname], ["О себе", p.about], ["Пол", p.gender]].filter(([,v]) => v).forEach(([k,v]) => { html += `<p style="margin:6px 0;"><b>${k}:</b> ${escapeHtml(String(v))}</p>`; });
+  }
+
+  if (p.canTeach && p.canTeach.length > 0) {
+    html += `<div class="user-divider"></div><div class="user-subjects"><span class="user-subjects-title can-help">Могу помочь:</span><div class="chips-container">`;
+    p.canTeach.forEach(s => {
+      const topic = (p.canHelpDetails||'').split('; ').find(x => x.startsWith(s+':'));
+      const topicText = topic ? topic.split(': ')[1] : '';
+      html += `<span class="chip">${escapeHtml(s)}${topicText ? ' — ' + escapeHtml(topicText) : ''}</span>`;
+    });
+    html += `</div></div>`;
+  }
+  if (p.wantLearn && p.wantLearn.length > 0) {
+    html += `<div class="user-subjects"><span class="user-subjects-title need-help">Нужна помощь:</span><div class="chips-container">`;
+    p.wantLearn.forEach(s => {
+      const topic = (p.needHelpDetails||'').split('; ').find(x => x.startsWith(s+':'));
+      const topicText = topic ? topic.split(': ')[1] : '';
+      html += `<span class="chip">${escapeHtml(s)}${topicText ? ' — ' + escapeHtml(topicText) : ''}</span>`;
+    });
+    html += `</div></div>`;
+  }
+
   const inChats = isInChats(email);
-  html += `<div class="btn-row"><button class="btn ${inChats ? 'btn-secondary' : ''}" onclick="toggleChat('${email}')">${inChats ? 'Убрать из чатов' : 'В чаты'}</button></div>`;
+  html += `<div class="user-card-actions">
+    <button class="btn btn-dark" onclick="openChat('${email}')">💬 Написать в чат</button>
+    <button class="btn btn-outline" onclick="toggleChat('${email}')">${inChats ? '✓ В друзья' : '＋ В друзья'}</button>
+  </div></div>`;
+
   document.getElementById("viewProfileData").innerHTML = html;
 }
 
-function exportDB() { const db = loadDB(); const b = new Blob([JSON.stringify(db, null, 2)], {type: "application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "users.json"; a.click(); alert(`Сохранено: ${db.length}`); }
-function clearDB() { if (confirm("Удалить все данные?")) { localStorage.removeItem(DB_KEY); localStorage.removeItem(SESSION_KEY); showScreen("login"); } }
+function openChat(email) {
+  showScreen('chats');
+  setTimeout(() => {
+    const user = loadDB().find(u => u.email === email);
+    if (user) openChatWindow(email, user.profile?.name || user.login);
+  }, 100);
+}
+
+function exportDB() {
+  const db = loadDB();
+  const b = new Blob([JSON.stringify(db, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = "users.json";
+  a.click();
+  alert(`Сохранено: ${db.length}`);
+}
+
+function clearDB() {
+  if (confirm("Удалить все данные? Это действие нельзя отменить.")) {
+    localStorage.removeItem(DB_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('message_cache_')) keysToRemove.push(key);
+    }
+    keysToRemove.forEach(key => localStorage.removeItem(key));
+    socket = null; currentUserEmail = null; messageCache = {};
+    try { fetch(`${API_URL}/api/clear_all_messages`, { method: 'POST' }); } catch(e) {}
+    alert("Все данные очищены!");
+    showScreen("login");
+  }
+}
 
 window.addEventListener("DOMContentLoaded", () => {
   fillDistrictsSelect();
-  
-  // Проверяем, принята ли памятка
-  const safetyAccepted = localStorage.getItem(SAFETY_KEY);
-  if (!safetyAccepted) {
-    showScreen('safety');
-    return;
-  }
-  
-  const se = localStorage.getItem(SESSION_KEY);
-  if (se && loadDB().find(u => u.email === se)) {
-    connectSocket(se);
-    loadMessageCache();
-    updateUnreadBadge();
-    showScreen("main"); return;
-  }
-  showScreen("login");
+  document.getElementById('safetyScreen').style.display = 'block';
+  const allScreens = ['loginScreen','registerScreen','mainScreen','viewProfileScreen','profileScreen','chatsScreen','meetingsScreen','settingsScreen'];
+  allScreens.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+  document.getElementById('bottomNav').style.display = 'none';
 });
 </script>
 </body>

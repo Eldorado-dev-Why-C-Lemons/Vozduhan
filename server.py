@@ -13,12 +13,11 @@ import os
 from datetime import datetime
 
 app = Flask(__name__, static_folder='.')
-CORS(app)  # Разрешаем запросы с любого источника
+CORS(app)
 socketio = SocketIO(app, cors_allowed_origins="*")
 
 DB_FILE = "chat.db"
 
-# ==================== БАЗА ДАННЫХ ====================
 def get_db():
     conn = sqlite3.connect(DB_FILE)
     conn.row_factory = sqlite3.Row
@@ -42,9 +41,7 @@ def init_db():
             to_email TEXT NOT NULL,
             text TEXT NOT NULL,
             created_at TEXT NOT NULL,
-            read INTEGER DEFAULT 0,
-            FOREIGN KEY (from_email) REFERENCES users(email),
-            FOREIGN KEY (to_email) REFERENCES users(email)
+            read INTEGER DEFAULT 0
         )
     """)
     conn.commit()
@@ -53,7 +50,6 @@ def init_db():
 def hash_pwd(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
-# ==================== REST API ====================
 @app.route('/')
 def index():
     return send_from_directory('.', 'index.html')
@@ -69,7 +65,7 @@ def register():
             (login, email, hash_pwd(password))
         )
         conn.commit()
-        return jsonify({"success": True, "message": "Регистрация успешна"})
+        return jsonify({"success": True, "user": {"login": login, "email": email}})
     except sqlite3.IntegrityError:
         return jsonify({"success": False, "message": "Логин или email занят"}), 400
     finally:
@@ -98,36 +94,27 @@ def get_users():
 
 @app.route('/api/messages/<other_email>', methods=['GET'])
 def get_messages(other_email):
-    """Получить переписку с другим пользователем."""
     my_email = request.headers.get('X-User-Email')
     if not my_email:
         return jsonify([])
-    
     conn = get_db()
     messages = conn.execute("""
         SELECT * FROM messages 
         WHERE (from_email=? AND to_email=?) OR (from_email=? AND to_email=?)
         ORDER BY created_at ASC
     """, (my_email, other_email, other_email, my_email)).fetchall()
-    
-    # Помечаем входящие как прочитанные
-    conn.execute("""
-        UPDATE messages SET read=1 
-        WHERE from_email=? AND to_email=? AND read=0
-    """, (other_email, my_email))
+    conn.execute(
+        "UPDATE messages SET read=1 WHERE from_email=? AND to_email=? AND read=0",
+        (other_email, my_email)
+    )
     conn.commit()
     conn.close()
-    
     return jsonify([dict(m) for m in messages])
 
 @app.route('/api/messages', methods=['POST'])
 def send_message():
-    """Отправить сообщение."""
     data = request.json
-    from_email = data['from_email']
-    to_email = data['to_email']
-    text = data['text']
-    
+    from_email, to_email, text = data['from_email'], data['to_email'], data['text']
     conn = get_db()
     conn.execute(
         "INSERT INTO messages (from_email, to_email, text, created_at) VALUES (?, ?, ?, ?)",
@@ -135,20 +122,14 @@ def send_message():
     )
     conn.commit()
     conn.close()
-    
-    # Отправляем через WebSocket получателю (если он онлайн)
     socketio.emit('new_message', {
-        'from': from_email,
-        'to': to_email,
-        'text': text,
+        'from': from_email, 'to': to_email, 'text': text,
         'time': datetime.now().isoformat()
     }, room=to_email)
-    
     return jsonify({"success": True})
 
 @app.route('/api/unread_count', methods=['GET'])
 def unread_count():
-    """Счётчик непрочитанных сообщений."""
     email = request.headers.get('X-User-Email')
     if not email:
         return jsonify({"count": 0})
@@ -159,10 +140,27 @@ def unread_count():
     conn.close()
     return jsonify({"count": count})
 
-# ==================== WEBSOCKET ====================
+@app.route('/api/clear_all_messages', methods=['POST'])
+def clear_all_messages():
+    conn = get_db()
+    conn.execute("DELETE FROM messages")
+    conn.commit()
+    conn.close()
+    return jsonify({"success": True, "message": "Все сообщения удалены"})
+
+@app.route('/api/clear_user_messages', methods=['POST'])
+def clear_user_messages():
+    email = request.headers.get('X-User-Email')
+    if not email:
+        return jsonify({"success": False}), 401
+    conn = get_db()
+    conn.execute("DELETE FROM messages WHERE from_email=? OR to_email=?", (email, email))
+    conn.commit()
+    conn.close()
+    return jsonify({"success": True})
+
 @socketio.on('connect')
 def on_connect():
-    """Клиент подключился — подписываем на его email."""
     email = request.args.get('email')
     if email:
         socketio.join_room(email)
@@ -174,7 +172,6 @@ def on_disconnect():
     if email:
         print(f"❌ {email} отключился")
 
-# ==================== ЗАПУСК ====================
 if __name__ == '__main__':
     init_db()
     print("=" * 60)
